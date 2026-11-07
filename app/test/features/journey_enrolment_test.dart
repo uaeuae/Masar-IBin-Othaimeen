@@ -72,7 +72,9 @@ void main() {
   });
 
   testApp('swiping a مسار off الرئيسية asks first', (tester, app) async {
-    await ProgressRepository(app.db).enrolInJourneysOf('baz-sharh-kitab-altawhid');
+    await ProgressRepository(
+      app.db,
+    ).enrolInJourneysOf('baz-sharh-kitab-altawhid');
     await tester.pumpAndSettle();
 
     expect(find.text('مساراتي'), findsOneWidget);
@@ -99,6 +101,10 @@ void main() {
     // The fixture carries «مسار العقيدة» twice, once per scholar.
     expect(find.text('مسار العقيدة'), findsWidgets);
 
+    // The chip row scrolls sideways on a phone, and the harness is phone-sized:
+    // the last chip starts off-screen, so bring it in before tapping.
+    await tester.ensureVisible(find.text('ابن باز').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابن باز').last);
     await tester.pumpAndSettle();
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../core/layout.dart';
 import '../../core/widgets/back_circle.dart';
 
 /// Placeholder screen for designed-but-unbuilt features (المتون، ملاحظاتي).
@@ -33,7 +34,7 @@ class ComingSoonScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: pageInsets(context, top: 20, bottom: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

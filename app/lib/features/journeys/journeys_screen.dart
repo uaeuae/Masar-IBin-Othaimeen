@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/layout.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/journey_card.dart';
 import '../../core/widgets/masar_chip.dart';
@@ -44,7 +45,7 @@ class JourneysScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              padding: pageInsets(context, top: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -80,16 +81,16 @@ class JourneysScreen extends ConsumerWidget {
             const SizedBox(height: 10),
             // Two مسارات share the title «مسار العقيدة», one per scholar —
             // filtering by شيخ is what tells the list apart.
-            const Padding(
-              padding: EdgeInsetsDirectional.only(start: 20, end: 20),
-              child: ScholarFilterChips(),
+            Padding(
+              padding: pageInsets(context),
+              child: const ScholarFilterChips(),
             ),
             Expanded(
               child: MasarRefresh(
                 child: journeysAsync.when(
                   loading: () => ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                    padding: pageInsets(context, top: 4, bottom: 24),
                     children: const [
                       Skeleton(height: 140, width: double.infinity),
                       SizedBox(height: 12),
@@ -134,7 +135,7 @@ class JourneysScreen extends ConsumerWidget {
                     }
                     return ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                      padding: pageInsets(context, top: 4, bottom: 24),
                       itemCount: filtered.length,
                       separatorBuilder: (context, index) =>
                           const SizedBox(height: 12),

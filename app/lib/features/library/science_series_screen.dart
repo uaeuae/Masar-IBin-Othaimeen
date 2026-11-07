@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatters.dart';
+import '../../core/layout.dart';
 import '../../core/widgets/back_circle.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/masar_chip.dart';
@@ -49,7 +50,7 @@ class ScienceSeriesScreen extends ConsumerWidget {
           child: seriesAsync.when(
             loading: () => ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(20),
+              padding: pageInsets(context, top: 20, bottom: 20),
               children: const [Skeleton(height: 200, width: double.infinity)],
             ),
             error: (error, stack) => const RefreshableMessage(
@@ -89,7 +90,7 @@ class ScienceSeriesScreen extends ConsumerWidget {
 
               return ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                padding: pageInsets(context, top: 12, bottom: 24),
                 children: [
                   Row(
                     children: [

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../../core/layout.dart';
 import '../../core/formatters.dart';
 import '../../core/widgets/back_circle.dart';
 import '../../core/widgets/empty_state.dart';
@@ -33,7 +34,7 @@ class SeriesDetailScreen extends ConsumerWidget {
           child: detailAsync.when(
             loading: () => ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(20),
+              padding: pageInsets(context, top: 20, bottom: 20),
               children: const [Skeleton(height: 260, width: double.infinity)],
             ),
             error: (error, stack) => const RefreshableMessage(
@@ -86,7 +87,7 @@ class _SeriesDetailBody extends ConsumerWidget {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      padding: pageInsets(context, top: 12, bottom: 24),
       children: [
         const Row(children: [BackCircle()]),
         const SizedBox(height: 16),

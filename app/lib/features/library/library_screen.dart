@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
 import '../../core/formatters.dart';
+import '../../core/layout.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/masar_refresh.dart';
 import '../../core/widgets/scholar_avatar.dart';
@@ -32,7 +33,7 @@ class LibraryScreen extends ConsumerWidget {
           child: sciencesAsync.when(
             loading: () => ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(20),
+              padding: pageInsets(context, top: 20, bottom: 20),
               children: const [Skeleton(height: 300, width: double.infinity)],
             ),
             error: (error, stack) => const RefreshableMessage(
@@ -44,7 +45,7 @@ class LibraryScreen extends ConsumerWidget {
             ),
             data: (sciences) => ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              padding: pageInsets(context, top: 16, bottom: 24),
               children: [
                 Row(
                   children: [
@@ -54,29 +55,34 @@ class LibraryScreen extends ConsumerWidget {
                         style: theme.textTheme.headlineMedium,
                       ),
                     ),
-                    Semantics(
-                      button: true,
-                      label: 'البحث',
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => context.push('/search'),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: masar.chipBg,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: masar.chipBorder),
-                          ),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Icons.search_rounded,
-                            size: 20,
-                            color: masar.chipText,
+                    // A landscape iPad has room for the search field itself;
+                    // the circle is the phone's way of fitting it in.
+                    if (isExpanded(context))
+                      const _SearchField()
+                    else
+                      Semantics(
+                        button: true,
+                        label: 'البحث',
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => context.push('/search'),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: masar.chipBg,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: masar.chipBorder),
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                              color: masar.chipText,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -100,12 +106,21 @@ class LibraryScreen extends ConsumerWidget {
                   // overflowed by 19. Height is what the contents actually need,
                   // so it is set directly — and it scales with the reader's text
                   // size, which an aspect ratio cannot do.
+                  //
+                  // Columns follow the window class rather than a max tile
+                  // width: two on a phone, three on a foldable or an iPad in
+                  // portrait, four on an iPad in landscape — the counts the
+                  // tablet mockup was approved with.
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                    crossAxisCount: switch (widthClassOf(context)) {
+                      WidthClass.compact => 2,
+                      WidthClass.medium => 3,
+                      WidthClass.expanded => 4,
+                    },
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
                     mainAxisExtent:
-                        150 *
+                        (isExpanded(context) ? 164 : 150) *
                         MediaQuery.textScalerOf(
                           context,
                         ).scale(1).clamp(1.0, 1.6),
@@ -176,74 +191,76 @@ class LibraryScreen extends ConsumerWidget {
                 // ── Phase 2–3 sections, shipped as previews ─────────────
                 Text('أقسام قادمة', style: theme.textTheme.titleLarge),
                 const SizedBox(height: 10),
-                Container(
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(AppRadius.card),
-                    border: Border.all(color: scheme.outlineVariant),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (final (index, entry) in const [
-                        (Icons.question_answer_outlined, 'الفتاوى', '/fatawa'),
-                        (Icons.menu_book_outlined, 'المتون', '/soon/matn'),
-                        (
-                          Icons.bookmark_border_rounded,
-                          'ملاحظاتي',
-                          '/soon/notes',
-                        ),
-                      ].indexed)
-                        InkWell(
-                          onTap: () => context.push(entry.$3),
-                          child: Container(
-                            padding: const EdgeInsetsDirectional.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
-                            decoration: BoxDecoration(
-                              border: index == 2
-                                  ? null
-                                  : Border(
-                                      bottom: BorderSide(
-                                        color: scheme.outlineVariant.withAlpha(
-                                          0x80,
+                // Three cards in a row on a landscape iPad; a stacked list
+                // 1,200pt wide is three very long hairlines.
+                if (isExpanded(context))
+                  const _ComingSoonCards()
+                else
+                  Container(
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        for (final (index, entry) in _comingSoon.indexed)
+                          InkWell(
+                            onTap: () => context.push(entry.$3),
+                            child: Container(
+                              padding: const EdgeInsetsDirectional.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                border: index == 2
+                                    ? null
+                                    : Border(
+                                        bottom: BorderSide(
+                                          color: scheme.outlineVariant
+                                              .withAlpha(0x80),
                                         ),
                                       ),
-                                    ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(entry.$1, size: 20, color: scheme.primary),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    entry.$2,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    entry.$1,
+                                    size: 20,
+                                    color: scheme.primary,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      entry.$2,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                     ),
                                   ),
-                                ),
-                                Text(
-                                  'قريبًا',
-                                  style: theme.textTheme.labelMedium?.copyWith(
+                                  Text(
+                                    'قريبًا',
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 18,
                                     color: scheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w400,
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 18,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsetsDirectional.symmetric(
@@ -283,6 +300,120 @@ class LibraryScreen extends ConsumerWidget {
   }
 }
 
+/// Phase 2–3 sections, shipped as previews: icon, label, route.
+const _comingSoon = [
+  (Icons.question_answer_outlined, 'الفتاوى', '/fatawa'),
+  (Icons.menu_book_outlined, 'المتون', '/soon/matn'),
+  (Icons.bookmark_border_rounded, 'ملاحظاتي', '/soon/notes'),
+];
+
+/// The header's search entry on an expanded window: a field-shaped button
+/// that opens the search screen, which owns the real text field and its
+/// focus handling.
+class _SearchField extends StatelessWidget {
+  const _SearchField();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final masar = masarColorsOf(context);
+
+    return Semantics(
+      button: true,
+      label: 'البحث',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.chip),
+        onTap: () => context.push('/search'),
+        child: Container(
+          width: 380,
+          height: 42,
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: masar.chipBg,
+            borderRadius: BorderRadius.circular(AppRadius.chip),
+            border: Border.all(color: masar.chipBorder),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.search_rounded, size: 20, color: masar.chipText),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'ابحث عن سلسلة أو درس أو شيخ',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: masar.chipText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «أقسام قادمة» as three cards across, for an expanded window.
+class _ComingSoonCards extends StatelessWidget {
+  const _ComingSoonCards();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Row(
+      children: [
+        for (final (index, entry) in _comingSoon.indexed) ...[
+          if (index > 0) const SizedBox(width: 12),
+          Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              onTap: () => context.push(entry.$3),
+              child: Container(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 16,
+                  vertical: 18,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: Row(
+                  children: [
+                    Icon(entry.$1, size: 20, color: scheme.primary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        entry.$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'قريبًا',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 /// «المشايخ» — the library's second dimension, per design 3a.
 ///
 /// It is what stops the library reading as one scholar's shelf: browsing *by
@@ -311,15 +442,28 @@ class _ScholarsRow extends ConsumerWidget {
       children: [
         Text('المشايخ', style: theme.textTheme.titleLarge),
         const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final scholar in scholars) ...[
-              Expanded(child: _ScholarCard(scholar: scholar)),
-              if (scholar != scholars.last) const SizedBox(width: 10),
+        // Phones share the width between the cards. Anything wider gives each
+        // card a fixed width instead: two sheikhs stretched across an iPad
+        // read as banners, not as a shelf of people.
+        if (isAtLeastMedium(context))
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final scholar in scholars)
+                SizedBox(width: 200, child: _ScholarCard(scholar: scholar)),
             ],
-          ],
-        ),
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final scholar in scholars) ...[
+                Expanded(child: _ScholarCard(scholar: scholar)),
+                if (scholar != scholars.last) const SizedBox(width: 10),
+              ],
+            ],
+          ),
         const SizedBox(height: 20),
       ],
     );

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
 import '../../core/formatters.dart';
+import '../../core/layout.dart';
 import '../../core/widgets/back_circle.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/scholar_avatar.dart';
@@ -76,8 +77,10 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
     super.initState();
     // Autoplay and «التالي» need the series order, which this screen has and
     // the controller does not.
-    ref.read(playbackControllerProvider.notifier).neighbourLookup =
-        (id, offset) => _neighborOf(id, offset);
+    ref
+        .read(playbackControllerProvider.notifier)
+        .neighbourLookup = (id, offset) =>
+        _neighborOf(id, offset);
     // The series detail may not be loaded yet on a cold deep-link; wait for
     // the first value before starting.
     Future.microtask(() async {
@@ -333,6 +336,10 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
     }
 
     if (current != null) _maybeShowCoachMarks();
+    // Read in build on purpose: a foldable opening or an iPad rotating must
+    // re-split this screen without a restart.
+    final expanded = isExpanded(context);
+    final artSize = isAtLeastMedium(context) ? 280.0 : 240.0;
     final seriesTitle = detail?.series.titleAr ?? '';
     final scholar = detail == null
         ? null
@@ -351,439 +358,679 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
         ),
         child: SafeArea(
           bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(28, 12, 28, 24),
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const BackCircle(),
-                  // Flexible: this line is the only thing here that can give
-                  // way, and the row gained a button.
-                  Flexible(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_playingOffline) ...[
-                          Icon(
-                            Icons.download_done_rounded,
-                            size: 13,
-                            color: scheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Flexible(
-                          child: Text(
-                            _playingOffline
-                                ? 'تشغيل من التنزيلات'
-                                : 'تشغيل صوتي · يعمل في الخلفية',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: _playingOffline
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w400,
+          child: _withReadAlongPane(
+            context,
+            expanded: expanded,
+            current: current,
+            showText: showText,
+            controls: ListView(
+              padding: pageInsets(context, top: 12, bottom: 24, horizontal: 28),
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const BackCircle(),
+                    // Flexible: this line is the only thing here that can give
+                    // way, and the row gained a button.
+                    Flexible(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_playingOffline) ...[
+                            Icon(
+                              Icons.download_done_rounded,
+                              size: 13,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          Flexible(
+                            child: Text(
+                              _playingOffline
+                                  ? 'تشغيل من التنزيلات'
+                                  : 'تشغيل صوتي · يعمل في الخلفية',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: _playingOffline
+                                    ? scheme.primary
+                                    : scheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w400,
+                              ),
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Here rather than only in Settings: a wrong title or a
+                        // mis-attributed lesson is noticed while listening to it,
+                        // and a report that names the lesson is worth far more
+                        // than one that says «هناك خطأ».
+                        _RoundIconButton(
+                          icon: Icons.flag_outlined,
+                          onTap: current == null
+                              ? null
+                              : () => _reportLesson(current),
+                        ),
+                        const SizedBox(width: 8),
+                        _RoundIconButton(
+                          icon: _sleepMinutes == null
+                              ? Icons.bedtime_outlined
+                              : Icons.bedtime,
+                          highlighted: _sleepMinutes != null,
+                          onTap: _pickSleepTimer,
                         ),
                       ],
                     ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Here rather than only in Settings: a wrong title or a
-                      // mis-attributed lesson is noticed while listening to it,
-                      // and a report that names the lesson is worth far more
-                      // than one that says «هناك خطأ».
-                      _RoundIconButton(
-                        icon: Icons.flag_outlined,
-                        onTap: current == null
-                            ? null
-                            : () => _reportLesson(current),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // ── Artwork card, or the read-along text in its place ────
+                // On an expanded window the text has a pane of its own beside
+                // these controls, so the artwork always shows here.
+                if (!expanded &&
+                    showText &&
+                    current != null &&
+                    current.media == LessonMedia.audio)
+                  _buildTextPanel(context, current)
+                else
+                  Center(
+                    child: Container(
+                      width: artSize,
+                      height: artSize,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                          colors: [masar.heroGreen, const Color(0xFF17492F)],
+                        ),
+                        borderRadius: BorderRadius.circular(28),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x73000000),
+                            blurRadius: 50,
+                            offset: Offset(0, 20),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      _RoundIconButton(
-                        icon: _sleepMinutes == null
-                            ? Icons.bedtime_outlined
-                            : Icons.bedtime,
-                        highlighted: _sleepMinutes != null,
-                        onTap: _pickSleepTimer,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 92,
+                            height: 92,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: masar.gold.withValues(alpha: 0.55),
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Text(
+                              ScienceGlyph.initialOf(seriesTitle),
+                              style: serif(34, masar.onHero, height: 1),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            seriesTitle,
+                            style: serif(
+                              18,
+                              masar.onHero.withValues(alpha: 0.85),
+                              height: 1.3,
+                            ),
+                          ),
+                          // Whose درس this is. Inside the artwork card rather
+                          // than the title block: the card is a fixed 240px, so
+                          // the attribution costs no scroll height on a screen
+                          // whose controls are already close to the fold.
+                          if (scholar != null) ...[
+                            const SizedBox(height: 10),
+                            ScholarLine(
+                              scholar: scholar,
+                              avatarSize: 18,
+                              onHero: true,
+                              withHonorific: false,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 24),
+
+                // ── Title ────────────────────────────────────────────────
+                if (current != null) ...[
+                  Text(
+                    'الدرس ${arabicDigits(current.position)} — ${current.titleAr}',
+                    textAlign: TextAlign.center,
+                    style: serif(24, scheme.onSurface, height: 1.4),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    seriesTitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+
+                // ── Seek bar ─────────────────────────────────────────────
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Builder(
+                    builder: (context) {
+                      final seekable = total != null && total > Duration.zero;
+                      final fraction = !seekable
+                          ? 0.0
+                          : (_position.inMilliseconds / total.inMilliseconds)
+                                .clamp(0.0, 1.0);
+                      final shownFraction = _dragFraction ?? fraction;
+                      final shownPosition = !seekable
+                          ? _position
+                          : Duration(
+                              milliseconds:
+                                  (total.inMilliseconds * shownFraction)
+                                      .round(),
+                            );
+                      return Column(
+                        children: [
+                          SliderTheme(
+                            data: SliderThemeData(
+                              trackHeight: 4,
+                              activeTrackColor: scheme.primary,
+                              inactiveTrackColor:
+                                  scheme.surfaceContainerHighest,
+                              thumbColor: scheme.primary,
+                              thumbShape: const RoundSliderThumbShape(
+                                enabledThumbRadius: 6,
+                                elevation: 0,
+                                pressedElevation: 0,
+                              ),
+                              overlayShape: const RoundSliderOverlayShape(
+                                overlayRadius: 14,
+                              ),
+                            ),
+                            child: Slider(
+                              value: shownFraction,
+                              onChanged: !seekable
+                                  ? null
+                                  : (v) => setState(() => _dragFraction = v),
+                              onChangeEnd: !seekable
+                                  ? null
+                                  : (v) => _seekToFraction(v, total),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  clockLabelLtr(shownPosition),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontFamily: kMonoFont,
+                                    fontSize: 11,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                Text(
+                                  total == null
+                                      ? '--:--'
+                                      : clockLabelLtr(total),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontFamily: kMonoFont,
+                                    fontSize: 11,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                if (_hasSavedOnce) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.check_rounded,
+                        size: 13,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'حُفظ موضع التوقف تلقائيًا',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.primary,
+                        ),
                       ),
                     ],
                   ),
                 ],
-              ),
-              const SizedBox(height: 24),
+                const SizedBox(height: 12),
 
-              // ── Artwork card, or the read-along text in its place ────
-              if (showText &&
-                  current != null &&
-                  current.media == LessonMedia.audio)
-                _buildTextPanel(context, current)
-              else
-                Center(
-                  child: Container(
-                    width: 240,
-                    height: 240,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topRight,
-                        end: Alignment.bottomLeft,
-                        colors: [masar.heroGreen, const Color(0xFF17492F)],
-                      ),
-                      borderRadius: BorderRadius.circular(28),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x73000000),
-                          blurRadius: 50,
-                          offset: Offset(0, 20),
+                // ── Controls: speed / prev-play-next / chapters ──────────
+                Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GestureDetector(
+                        onTap: _cycleSpeed,
+                        child: Text(
+                          _speedLabel,
+                          style: TextStyle(
+                            fontFamily: kMonoFont,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 92,
-                          height: 92,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: masar.gold.withValues(alpha: 0.55),
-                              width: 1.5,
+                      ),
+                      // Five controls plus the edge labels is a lot for a narrow
+                      // phone, so this scales down rather than overflowing.
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          // Transport runs left-to-right even in Arabic, matching
+                          // the seek bar directly above it, which is already
+                          // pinned LTR: back on the left, forward on the right.
+                          // The timeline is the thing being controlled, and it
+                          // does not flip with the reading direction.
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Row(
+                              children: [
+                                _SkipButton(
+                                  forward: false,
+                                  enabled: previous != null,
+                                  onTap: previous == null
+                                      ? null
+                                      : () => _startLesson(previous.videoId),
+                                ),
+                                const SizedBox(width: 6),
+                                _SeekButton(
+                                  forward: false,
+                                  onTap: () => _skipBy(-10, total),
+                                ),
+                                const SizedBox(width: 8),
+                                GestureDetector(
+                                  onTap: _playback.toggle,
+                                  child: Container(
+                                    width: 68,
+                                    height: 68,
+                                    decoration: BoxDecoration(
+                                      color: scheme.primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                      _isPlaying
+                                          ? Icons.pause_rounded
+                                          : Icons.play_arrow_rounded,
+                                      size: 32,
+                                      color: scheme.onPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _SeekButton(
+                                  key: _seekKey,
+                                  forward: true,
+                                  onTap: () => _skipBy(10, total),
+                                ),
+                                const SizedBox(width: 6),
+                                _SkipButton(
+                                  forward: true,
+                                  enabled: next != null,
+                                  onTap: next == null
+                                      ? null
+                                      : () => _startLesson(next.videoId),
+                                ),
+                              ],
                             ),
                           ),
-                          child: Text(
-                            ScienceGlyph.initialOf(seriesTitle),
-                            style: serif(34, masar.onHero, height: 1),
+                        ),
+                      ),
+                      // Always present on an audio lesson, even when no script
+                      // exists — a control that silently disappears on 114 of the
+                      // 500 lessons reads as a broken app rather than as an
+                      // absence of text.
+                      if (expanded)
+                        // The pane beside the controls carries its own
+                        // «النص» / «فهرس الدرس» switch; keep the row balanced.
+                        const SizedBox(width: 19)
+                      else if (current?.media == LessonMedia.audio)
+                        _TextToggle(
+                          on: showText,
+                          available: current?.textKind != null,
+                          onTap: () => ref
+                              .read(showLessonTextProvider.notifier)
+                              .set(!showText),
+                        )
+                      else
+                        Icon(
+                          Icons.graphic_eq_rounded,
+                          size: 19,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // ── Up next ──────────────────────────────────────────────
+                if (next != null)
+                  Container(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(AppRadius.banner),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => _startLesson(next.videoId),
+                            child: Text(
+                              'التالي: الدرس ${arabicDigits(next.position)} — ${next.titleAr}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontSize: 12.5,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        Text(
-                          seriesTitle,
-                          style: serif(
-                            18,
-                            masar.onHero.withValues(alpha: 0.85),
-                            height: 1.3,
-                          ),
-                        ),
-                        // Whose درس this is. Inside the artwork card rather
-                        // than the title block: the card is a fixed 240px, so
-                        // the attribution costs no scroll height on a screen
-                        // whose controls are already close to the fold.
-                        if (scholar != null) ...[
-                          const SizedBox(height: 10),
-                          ScholarLine(
-                            scholar: scholar,
-                            avatarSize: 18,
-                            onHero: true,
-                            withHonorific: false,
+                        if (next.durationSeconds != null) ...[
+                          const SizedBox(width: 10),
+                          Text(
+                            clockLabelLtr(
+                              Duration(seconds: next.durationSeconds!),
+                            ),
+                            textDirection: TextDirection.ltr,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontFamily: kMonoFont,
+                              fontSize: 11,
+                              color: masar.textFaint,
+                            ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                ),
-              const SizedBox(height: 24),
 
-              // ── Title ────────────────────────────────────────────────
-              if (current != null) ...[
-                Text(
-                  'الدرس ${arabicDigits(current.position)} — ${current.titleAr}',
-                  textAlign: TextAlign.center,
-                  style: serif(24, scheme.onSurface, height: 1.4),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  seriesTitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w400,
+                // ── Chapter index (tap to seek) ──────────────────────────
+                // Lives in the read-along pane on an expanded window.
+                if (!expanded &&
+                    current != null &&
+                    current.chapters.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Text(
+                    'فهرس الدرس',
+                    style: theme.textTheme.titleSmall?.copyWith(fontSize: 14),
                   ),
-                ),
-              ],
-              const SizedBox(height: 20),
-
-              // ── Seek bar ─────────────────────────────────────────────
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: Builder(
-                  builder: (context) {
-                    final seekable = total != null && total > Duration.zero;
-                    final fraction = !seekable
-                        ? 0.0
-                        : (_position.inMilliseconds / total.inMilliseconds)
-                              .clamp(0.0, 1.0);
-                    final shownFraction = _dragFraction ?? fraction;
-                    final shownPosition = !seekable
-                        ? _position
-                        : Duration(
-                            milliseconds: (total.inMilliseconds * shownFraction)
-                                .round(),
-                          );
-                    return Column(
+                  const SizedBox(height: 10),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(AppRadius.banner),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
                       children: [
-                        SliderTheme(
-                          data: SliderThemeData(
-                            trackHeight: 4,
-                            activeTrackColor: scheme.primary,
-                            inactiveTrackColor: scheme.surfaceContainerHighest,
-                            thumbColor: scheme.primary,
-                            thumbShape: const RoundSliderThumbShape(
-                              enabledThumbRadius: 6,
-                              elevation: 0,
-                              pressedElevation: 0,
-                            ),
-                            overlayShape: const RoundSliderOverlayShape(
-                              overlayRadius: 14,
-                            ),
-                          ),
-                          child: Slider(
-                            value: shownFraction,
-                            onChanged: !seekable
+                        for (final (index, chapter)
+                            in current.chapters.indexed) ...[
+                          _ChapterRow(
+                            chapter: chapter,
+                            showDivider: index != current.chapters.length - 1,
+                            onTap: chapter.startSeconds == null
                                 ? null
-                                : (v) => setState(() => _dragFraction = v),
-                            onChangeEnd: !seekable
-                                ? null
-                                : (v) => _seekToFraction(v, total),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                clockLabelLtr(shownPosition),
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  fontFamily: kMonoFont,
-                                  fontSize: 11,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              Text(
-                                total == null ? '--:--' : clockLabelLtr(total),
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  fontFamily: kMonoFont,
-                                  fontSize: 11,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-              if (_hasSavedOnce) ...[
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.check_rounded, size: 13, color: scheme.primary),
-                    const SizedBox(width: 6),
-                    Text(
-                      'حُفظ موضع التوقف تلقائيًا',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 12),
-
-              // ── Controls: speed / prev-play-next / chapters ──────────
-              Padding(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    GestureDetector(
-                      onTap: _cycleSpeed,
-                      child: Text(
-                        _speedLabel,
-                        style: TextStyle(
-                          fontFamily: kMonoFont,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    // Five controls plus the edge labels is a lot for a narrow
-                    // phone, so this scales down rather than overflowing.
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        // Transport runs left-to-right even in Arabic, matching
-                        // the seek bar directly above it, which is already
-                        // pinned LTR: back on the left, forward on the right.
-                        // The timeline is the thing being controlled, and it
-                        // does not flip with the reading direction.
-                        child: Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Row(
-                            children: [
-                              _SkipButton(
-                                forward: false,
-                                enabled: previous != null,
-                                onTap: previous == null
-                                    ? null
-                                    : () => _startLesson(previous.videoId),
-                              ),
-                              const SizedBox(width: 6),
-                              _SeekButton(
-                                forward: false,
-                                onTap: () => _skipBy(-10, total),
-                              ),
-                              const SizedBox(width: 8),
-                              GestureDetector(
-                                onTap: _playback.toggle,
-                                child: Container(
-                                  width: 68,
-                                  height: 68,
-                                  decoration: BoxDecoration(
-                                    color: scheme.primary,
-                                    shape: BoxShape.circle,
+                                : () => _playback.seekTo(
+                                    Duration(seconds: chapter.startSeconds!),
                                   ),
-                                  alignment: Alignment.center,
-                                  child: Icon(
-                                    _isPlaying
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded,
-                                    size: 32,
-                                    color: scheme.onPrimary,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              _SeekButton(
-                                key: _seekKey,
-                                forward: true,
-                                onTap: () => _skipBy(10, total),
-                              ),
-                              const SizedBox(width: 6),
-                              _SkipButton(
-                                forward: true,
-                                enabled: next != null,
-                                onTap: next == null
-                                    ? null
-                                    : () => _startLesson(next.videoId),
-                              ),
-                            ],
                           ),
-                        ),
-                      ),
+                        ],
+                      ],
                     ),
-                    // Always present on an audio lesson, even when no script
-                    // exists — a control that silently disappears on 114 of the
-                    // 500 lessons reads as a broken app rather than as an
-                    // absence of text.
-                    if (current?.media == LessonMedia.audio)
-                      _TextToggle(
-                        on: showText,
-                        available: current?.textKind != null,
-                        onTap: () => ref
-                            .read(showLessonTextProvider.notifier)
-                            .set(!showText),
-                      )
-                    else
-                      Icon(
-                        Icons.graphic_eq_rounded,
-                        size: 19,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // ── Up next ──────────────────────────────────────────────
-              if (next != null)
-                Container(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
                   ),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(AppRadius.banner),
-                    border: Border.all(color: scheme.outlineVariant),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => _startLesson(next.videoId),
-                          child: Text(
-                            'التالي: الدرس ${arabicDigits(next.position)} — ${next.titleAr}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (next.durationSeconds != null) ...[
-                        const SizedBox(width: 10),
-                        Text(
-                          clockLabelLtr(
-                            Duration(seconds: next.durationSeconds!),
-                          ),
-                          textDirection: TextDirection.ltr,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontFamily: kMonoFont,
-                            fontSize: 11,
-                            color: masar.textFaint,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-
-              // ── Chapter index (tap to seek) ──────────────────────────
-              if (current != null && current.chapters.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                Text(
-                  'فهرس الدرس',
-                  style: theme.textTheme.titleSmall?.copyWith(fontSize: 14),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(AppRadius.banner),
-                    border: Border.all(color: scheme.outlineVariant),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (final (index, chapter)
-                          in current.chapters.indexed) ...[
-                        _ChapterRow(
-                          chapter: chapter,
-                          showDivider: index != current.chapters.length - 1,
-                          onTap: chapter.startSeconds == null
-                              ? null
-                              : () => _playback.seekTo(
-                                  Duration(seconds: chapter.startSeconds!),
-                                ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+                ],
               ],
-            ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// On an expanded window (iPad landscape) the controls keep a fixed-width
+  /// column on the start side and the read-along text — the reason this app
+  /// exists — gets the rest of the width at full height, with the chapter
+  /// index behind a switch. Everywhere else the controls are the whole screen.
+  Widget _withReadAlongPane(
+    BuildContext context, {
+    required bool expanded,
+    required LessonWithProgress? current,
+    required bool showText,
+    required Widget controls,
+  }) {
+    if (!expanded || current == null) return controls;
+    final scheme = Theme.of(context).colorScheme;
+    final gutter = pageGutterOf(context);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 420pt of controls plus the gutters the list pads itself with.
+        SizedBox(width: 420 + 2 * gutter, child: controls),
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              border: BorderDirectional(
+                start: BorderSide(color: scheme.outlineVariant),
+              ),
+            ),
+            padding: EdgeInsetsDirectional.fromSTEB(40, 16, gutter, 24),
+            child: _ReadAlongPane(
+              key: _textPanelKey,
+              lesson: current,
+              position: _position,
+              showText: showText && current.media == LessonMedia.audio,
+              textAvailable: current.textKind != null,
+              onToggleText: current.media == LessonMedia.audio
+                  ? () =>
+                        ref.read(showLessonTextProvider.notifier).set(!showText)
+                  : null,
+              onSeek: _playback.seekTo,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The second pane of the expanded player: «النص» (the read-along script,
+/// following the audio) or «فهرس الدرس» (tap-to-seek chapters), chosen by the
+/// same `show_lesson_text` preference the phone's toggle writes.
+class _ReadAlongPane extends ConsumerWidget {
+  const _ReadAlongPane({
+    super.key,
+    required this.lesson,
+    required this.position,
+    required this.showText,
+    required this.textAvailable,
+    required this.onToggleText,
+    required this.onSeek,
+  });
+
+  final LessonWithProgress lesson;
+  final Duration position;
+  final bool showText;
+  final bool textAvailable;
+  final VoidCallback? onToggleText;
+  final ValueChanged<Duration> onSeek;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final hasChapters = lesson.chapters.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _PaneTab(
+              label: 'النص',
+              selected: showText,
+              onTap: showText || onToggleText == null ? null : onToggleText,
+            ),
+            const SizedBox(width: 8),
+            _PaneTab(
+              label: 'فهرس الدرس',
+              selected: !showText,
+              onTap: !showText || onToggleText == null ? null : onToggleText,
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Expanded(
+          child: showText
+              ? _buildText(context, ref, scheme)
+              : hasChapters
+              ? _buildChapters(context, theme, scheme)
+              : Center(
+                  child: Text(
+                    'لا فهرس لهذا الدرس',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildText(BuildContext context, WidgetRef ref, ColorScheme scheme) {
+    if (!textAvailable) return _NoTextForLesson(scheme: scheme);
+    final textAsync = ref.watch(lessonTextProvider(lesson.videoId));
+    return textAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, stack) => Center(
+        child: Text(
+          'تعذّر تحميل نص الدرس.',
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+      ),
+      data: (text) {
+        if (text == null) return _NoTextForLesson(scheme: scheme);
+        // LessonTextView sizes itself from an explicit height; here that is
+        // whatever the pane has left, which is most of the window.
+        return LayoutBuilder(
+          builder: (context, constraints) => LessonTextView(
+            text: text,
+            position: position,
+            height: constraints.maxHeight,
+            onSeek: onSeek,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildChapters(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme scheme,
+  ) {
+    return SingleChildScrollView(
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(AppRadius.banner),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (final (index, chapter) in lesson.chapters.indexed)
+              _ChapterRow(
+                chapter: chapter,
+                showDivider: index != lesson.chapters.length - 1,
+                onTap: chapter.startSeconds == null
+                    ? null
+                    : () => onSeek(Duration(seconds: chapter.startSeconds!)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PaneTab extends StatelessWidget {
+  const _PaneTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final masar = masarColorsOf(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.chip),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected
+                ? masar.gold.withValues(alpha: 0.16)
+                : scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(AppRadius.chip),
+            border: Border.all(
+              color: selected
+                  ? masar.gold.withValues(alpha: 0.4)
+                  : scheme.outlineVariant,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: kUiFont,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: selected ? masar.gold : scheme.onSurface,
+            ),
           ),
         ),
       ),

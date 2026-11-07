@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
 import '../../core/formatters.dart';
+import '../../core/layout.dart';
 import '../../core/widgets/back_circle.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/lesson_row.dart';
@@ -287,7 +288,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           children: [
             // ── Top bar: back + breadcrumb ────────────────────────────
             Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+              padding: pageInsets(context),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -321,18 +322,25 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             const SizedBox(height: 16),
 
             // ── Video ────────────────────────────────────────────────
-            AspectRatio(
-              aspectRatio: 16 / 9,
-              child: KeyedSubtree(
-                key: _videoKey,
-                child: _engine.buildView(context),
+            // Capped on wide windows so the controls under it stay in reach
+            // on a landscape iPad instead of scrolling off with a huge video.
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: KeyedSubtree(
+                    key: _videoKey,
+                    child: _engine.buildView(context),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 16),
 
             // ── Live position + auto-save badge ──────────────────────
             Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+              padding: pageInsets(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -434,7 +442,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             // ── Title + breadcrumb ────────────────────────────────────
             if (current != null)
               Padding(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                padding: pageInsets(context),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -501,7 +509,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
             // ── Autoplay-next card ────────────────────────────────────
             Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+              padding: pageInsets(context),
               child: Container(
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: 16,
@@ -550,7 +558,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             if (remaining.isNotEmpty) ...[
               const SizedBox(height: 16),
               Padding(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                padding: pageInsets(context),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

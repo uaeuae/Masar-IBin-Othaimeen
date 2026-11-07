@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../../core/layout.dart';
 import '../../core/formatters.dart';
 import '../../core/widgets/back_circle.dart';
 import '../../core/widgets/empty_state.dart';
@@ -87,7 +88,7 @@ class _JourneyDetailBody extends ConsumerWidget {
               colors: masar.headerGradient,
             ),
           ),
-          padding: EdgeInsets.fromLTRB(20, topInset + 14, 20, 22),
+          padding: pageInsets(context, top: topInset + 14, bottom: 22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -155,7 +156,7 @@ class _JourneyDetailBody extends ConsumerWidget {
 
         // ── Stage timeline ──────────────────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          padding: pageInsets(context, top: 20, bottom: 24),
           child: Column(
             children: [
               for (final (index, stage) in detail.stages.indexed)

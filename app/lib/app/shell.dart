@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/layout.dart';
 import '../core/widgets/empty_state.dart';
 import '../core/widgets/masar_nav_bar.dart';
+import '../core/widgets/masar_rail.dart';
 import '../features/player/mini_player.dart';
 import '../data/providers.dart';
 import 'theme.dart';
@@ -42,24 +44,56 @@ class AppShell extends ConsumerWidget {
           },
         ),
       ),
-      data: (_) => Scaffold(
-        body: navigationShell,
-        // The mini player sits between the content and the tabs so a lesson
-        // stays reachable — and pausable — from every tab while it plays.
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const MiniPlayer(),
-            MasarNavBar(
-              currentIndex: navigationShell.currentIndex,
-              onSelect: (index) => navigationShell.goBranch(
-                index,
-                initialLocation: index == navigationShell.currentIndex,
-              ),
+      data: (_) {
+        void select(int index) => navigationShell.goBranch(
+          index,
+          initialLocation: index == navigationShell.currentIndex,
+        );
+
+        // Expanded (iPad landscape): the tabs become a rail on the start edge
+        // and the mini player sits under the content column. Read here, in
+        // build, so folding a phone open or dragging a Split View divider
+        // swaps the shell live.
+        if (isExpanded(context)) {
+          return Scaffold(
+            body: Row(
+              children: [
+                MasarRail(
+                  currentIndex: navigationShell.currentIndex,
+                  onSelect: select,
+                ),
+                Expanded(
+                  child: SafeArea(
+                    top: false,
+                    child: Column(
+                      children: [
+                        Expanded(child: navigationShell),
+                        const MiniPlayer(),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          );
+        }
+
+        return Scaffold(
+          body: navigationShell,
+          // The mini player sits between the content and the tabs so a lesson
+          // stays reachable — and pausable — from every tab while it plays.
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const MiniPlayer(),
+              MasarNavBar(
+                currentIndex: navigationShell.currentIndex,
+                onSelect: select,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

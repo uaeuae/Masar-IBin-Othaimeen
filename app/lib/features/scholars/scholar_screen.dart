@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme.dart';
+import '../../core/layout.dart';
 import '../../core/formatters.dart';
 import '../../core/widgets/back_circle.dart';
 import '../../core/widgets/empty_state.dart';
@@ -102,7 +103,7 @@ class _Header extends ConsumerWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: pageInsets(context, top: 12, bottom: 24),
           child: Column(
             children: [
               const Align(
@@ -194,7 +195,7 @@ class _SeriesList extends ConsumerWidget {
     }
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+      padding: pageInsets(context, top: 18, bottom: 4),
       sliver: SliverList.separated(
         itemCount: series.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
@@ -281,7 +282,7 @@ class _Permission extends StatelessWidget {
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      padding: pageInsets(context, top: 16),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(

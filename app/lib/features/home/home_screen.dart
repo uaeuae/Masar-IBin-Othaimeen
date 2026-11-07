@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
 import '../../core/formatters.dart';
+import '../../core/layout.dart';
 import '../../core/widgets/level_badge.dart';
 import '../../core/widgets/masar_chip.dart';
 import '../../core/widgets/masar_refresh.dart';
@@ -85,7 +86,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // leaves the same two cards on screen. Substituting silently is what made
     // the chips read as dead controls — [substituted] is what says otherwise.
     final substituted = atLevel.isEmpty && unenrolled.isNotEmpty;
-    final shown = (atLevel.isEmpty ? unenrolled : atLevel).take(2).toList();
+    // Two cards across on a phone; three once the row is wide enough.
+    final shown = (atLevel.isEmpty ? unenrolled : atLevel)
+        .take(isAtLeastMedium(context) ? 3 : 2)
+        .toList();
     final resume = continueWatching.isEmpty ? null : continueWatching.first;
     // Only once the stream has actually answered: on the first build it has no
     // value yet, and deciding then would drop the resume mark for every reader
@@ -107,13 +111,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             .firstOrNull ??
         1;
 
+    // Expanded (iPad landscape) lays Home out in two columns; the chips join
+    // the greeting row up there, since the row has the room.
+    final expanded = isExpanded(context);
+
+    // ── Level chips (onboarding replacement) ─────────────────────────
+    // Scrolls: three chips fit a phone at the default text size with almost
+    // nothing to spare, and overflow as soon as the reader turns text up. A
+    // chip row that clips is worse than one that scrolls.
+    final levelChips = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        key: _levelKey,
+        children: [
+          for (final l in JourneyLevel.values) ...[
+            MasarChip(
+              label: l.labelAr,
+              selected: level == l,
+              onTap: () => ref.read(levelFilterProvider.notifier).set(l),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ],
+      ),
+    );
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: MasarRefresh(
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            padding: pageInsets(context, top: 16, bottom: 24),
             children: [
               // ── Greeting + settings ──────────────────────────────────
               Row(
@@ -137,6 +166,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
+                  if (expanded) ...[levelChips, const SizedBox(width: 16)],
                   Semantics(
                     button: true,
                     label: 'الإعدادات',
@@ -164,153 +194,188 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ],
               ),
+              if (!expanded) ...[const SizedBox(height: 20), levelChips],
               const SizedBox(height: 20),
 
-              // ── Level chips (onboarding replacement) ─────────────────
-              // Scrolls: three chips fit a phone at the default text size with
-              // almost nothing to spare, and overflow as soon as the reader turns
-              // text up. A chip row that clips is worse than one that scrolls.
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  key: _levelKey,
-                  children: [
-                    for (final l in JourneyLevel.values) ...[
-                      MasarChip(
-                        label: l.labelAr,
-                        selected: level == l,
-                        onTap: () =>
-                            ref.read(levelFilterProvider.notifier).set(l),
+              // The four sections below are one column on a phone and two on
+              // an expanded window; see [_arrangeSections].
+              ..._arrangeSections(
+                expanded: expanded,
+                // ── متابعة المشاهدة ────────────────────────────────────
+                resume: [
+                  if (resume != null) ...[
+                    Text('متابعة المشاهدة', style: theme.textTheme.titleLarge),
+                    const SizedBox(height: 12),
+                    Dismissible(
+                      key: ValueKey('resume-${resume.videoId}'),
+                      // Either way: a one-way swipe would feel backwards to half the
+                      // gestures in an RTL layout.
+                      direction: DismissDirection.horizontal,
+                      background: const _RemoveSwipeBackground(),
+                      secondaryBackground: const _RemoveSwipeBackground(),
+                      confirmDismiss: (_) => _confirmRemove(context),
+                      onDismissed: (_) => ref
+                          .read(progressRepositoryProvider)
+                          .dismissFromContinue(resume.videoId),
+                      child: ResumeHeroCard(
+                        key: _resumeKey,
+                        seriesTitle: resume.seriesTitleAr,
+                        scholar: ref.watch(scholarProvider(resume.scholarSlug)),
+                        lessonLabel:
+                            'الدرس ${arabicDigits(resume.position)} — ${resume.titleAr}',
+                        progress: resume.progress,
+                        stoppedAt: Duration(seconds: resume.watchedSeconds),
+                        remaining: resume.durationSeconds == null
+                            ? null
+                            : Duration(
+                                seconds:
+                                    (resume.durationSeconds! -
+                                            resume.watchedSeconds)
+                                        .clamp(0, 1 << 31),
+                              ),
+                        onTap: () => context.push(
+                          '/player/${resume.videoId}?series=${resume.seriesSlug}',
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                    ],
+                    ),
+                    const SizedBox(height: 20),
                   ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // ── متابعة المشاهدة ──────────────────────────────────────
-              if (resume != null) ...[
-                Text('متابعة المشاهدة', style: theme.textTheme.titleLarge),
-                const SizedBox(height: 12),
-                Dismissible(
-                  key: ValueKey('resume-${resume.videoId}'),
-                  // Either way: a one-way swipe would feel backwards to half the
-                  // gestures in an RTL layout.
-                  direction: DismissDirection.horizontal,
-                  background: const _RemoveSwipeBackground(),
-                  secondaryBackground: const _RemoveSwipeBackground(),
-                  confirmDismiss: (_) => _confirmRemove(context),
-                  onDismissed: (_) => ref
-                      .read(progressRepositoryProvider)
-                      .dismissFromContinue(resume.videoId),
-                  child: ResumeHeroCard(
-                    key: _resumeKey,
-                    seriesTitle: resume.seriesTitleAr,
-                    scholar: ref.watch(scholarProvider(resume.scholarSlug)),
-                    lessonLabel:
-                        'الدرس ${arabicDigits(resume.position)} — ${resume.titleAr}',
-                    progress: resume.progress,
-                    stoppedAt: Duration(seconds: resume.watchedSeconds),
-                    remaining: resume.durationSeconds == null
-                        ? null
-                        : Duration(
-                            seconds:
-                                (resume.durationSeconds! -
-                                        resume.watchedSeconds)
-                                    .clamp(0, 1 << 31),
+                ],
+                // ── مساراتي ───────────────────────────────────────────
+                mine: [
+                  if (enrolled.isNotEmpty) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'مساراتي',
+                            style: theme.textTheme.titleLarge,
                           ),
-                    onTap: () => context.push(
-                      '/player/${resume.videoId}?series=${resume.seriesSlug}',
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-              ],
-
-              // ── مساراتي ─────────────────────────────────────────────
-              if (enrolled.isNotEmpty) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text('مساراتي', style: theme.textTheme.titleLarge),
-                    ),
-                    GestureDetector(
-                      onTap: () => context.go('/journeys'),
-                      child: Text(
-                        'عرض الكل',
-                        style: TextStyle(
-                          fontFamily: kUiFont,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: scheme.primary,
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                for (final journey in enrolled) ...[
-                  // Same gesture as the resume card above it: swipe, confirm,
-                  // gone. Nothing is forgotten — the lessons keep their progress
-                  // and «التحق» brings the مسار back with all of it.
-                  Dismissible(
-                    key: ValueKey('journey-${journey.slug}'),
-                    direction: DismissDirection.horizontal,
-                    background: const _RemoveSwipeBackground(),
-                    secondaryBackground: const _RemoveSwipeBackground(),
-                    confirmDismiss: (_) => _confirmLeaveJourney(context),
-                    onDismissed: (_) => ref
-                        .read(progressRepositoryProvider)
-                        .leaveJourney(journey.slug),
-                    child: _EnrolledJourneyRow(journey: journey),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                const SizedBox(height: 8),
-              ],
-
-              // ── شيوخك ───────────────────────────────────────────────
-              const _ScholarsStrip(),
-
-              // ── مسارات مقترحة ────────────────────────────────────────
-              if (shown.isNotEmpty) ...[
-                Text(
-                  enrolled.isEmpty ? 'ابدأ رحلتك' : 'مسارات مقترحة لك',
-                  style: theme.textTheme.titleLarge,
-                ),
-                if (substituted) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'لا مسار بمستوى «${level.labelAr}» بعد — هذه مقترحات أخرى',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final journey in shown) ...[
-                      Expanded(
-                        child: _SuggestionCard(
-                          journey: journey,
-                          scienceName: scienceName(journey.scienceSlug),
-                          scienceSortOrder: scienceOrder(journey.scienceSlug),
+                        GestureDetector(
+                          onTap: () => context.go('/journeys'),
+                          child: Text(
+                            'عرض الكل',
+                            style: TextStyle(
+                              fontFamily: kUiFont,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.primary,
+                            ),
+                          ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    for (final journey in enrolled) ...[
+                      // Same gesture as the resume card above it: swipe, confirm,
+                      // gone. Nothing is forgotten — the lessons keep their progress
+                      // and «التحق» brings the مسار back with all of it.
+                      Dismissible(
+                        key: ValueKey('journey-${journey.slug}'),
+                        direction: DismissDirection.horizontal,
+                        background: const _RemoveSwipeBackground(),
+                        secondaryBackground: const _RemoveSwipeBackground(),
+                        confirmDismiss: (_) => _confirmLeaveJourney(context),
+                        onDismissed: (_) => ref
+                            .read(progressRepositoryProvider)
+                            .leaveJourney(journey.slug),
+                        child: _EnrolledJourneyRow(journey: journey),
                       ),
-                      if (journey != shown.last) const SizedBox(width: 12),
+                      const SizedBox(height: 12),
                     ],
+                    const SizedBox(height: 8),
                   ],
-                ),
-              ],
+                ],
+                // ── شيوخك ─────────────────────────────────────────────
+                scholars: const _ScholarsStrip(),
+                // ── مسارات مقترحة ──────────────────────────────────────
+                suggestions: [
+                  if (shown.isNotEmpty) ...[
+                    Text(
+                      enrolled.isEmpty ? 'ابدأ رحلتك' : 'مسارات مقترحة لك',
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    if (substituted) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'لا مسار بمستوى «${level.labelAr}» بعد — هذه مقترحات أخرى',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final journey in shown) ...[
+                          Expanded(
+                            child: _SuggestionCard(
+                              journey: journey,
+                              scienceName: scienceName(journey.scienceSlug),
+                              scienceSortOrder: scienceOrder(
+                                journey.scienceSlug,
+                              ),
+                            ),
+                          ),
+                          if (journey != shown.last) const SizedBox(width: 12),
+                        ],
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// One column on a phone, in the order the design draws: resume, my paths,
+  /// sheikhs, suggestions. On an expanded window (iPad landscape) the resume
+  /// card and the suggestions take the wider start column and «مساراتي» the
+  /// end column, with the sheikhs across the full width underneath — the
+  /// composition the tablet mockup was approved with. If either column would
+  /// be empty (nothing to resume, nothing enrolled) the single column is used,
+  /// since a lone card beside a blank half-screen looks like a bug.
+  List<Widget> _arrangeSections({
+    required bool expanded,
+    required List<Widget> resume,
+    required List<Widget> mine,
+    required Widget scholars,
+    required List<Widget> suggestions,
+  }) {
+    final start = <Widget>[...resume, if (mine.isNotEmpty) ...suggestions];
+    final end = mine.isNotEmpty ? mine : suggestions;
+    if (!expanded || start.isEmpty || end.isEmpty) {
+      return [...resume, ...mine, scholars, ...suggestions];
+    }
+    return [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 7,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: start,
+            ),
+          ),
+          const SizedBox(width: 28),
+          Expanded(
+            flex: 5,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: end,
+            ),
+          ),
+        ],
+      ),
+      scholars,
+    ];
   }
 }
 
@@ -586,15 +651,37 @@ class _ScholarsStrip extends ConsumerWidget {
       children: [
         Text('المشايخ', style: theme.textTheme.titleLarge),
         const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final scholar in scholars.take(_shown)) ...[
-              Expanded(child: _ScholarTile(scholar: scholar)),
-              const SizedBox(width: 10),
-            ],
-            const Expanded(child: _MoreScholarsTile()),
-          ],
+        // A phone shares the row between the tiles. Anything wider gives each
+        // tile a fixed width: four tiles stretched across an iPad stop
+        // reading as people and start reading as banners.
+        Builder(
+          builder: (context) {
+            final tiles = [
+              for (final scholar in scholars.take(_shown))
+                _ScholarTile(scholar: scholar),
+              const _MoreScholarsTile(),
+            ];
+            if (isAtLeastMedium(context)) {
+              // Wrap, not Row: a fourth sheikh must start a second line on a
+              // foldable rather than overflow it.
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final tile in tiles) SizedBox(width: 150, child: tile),
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (index, tile) in tiles.indexed) ...[
+                  if (index > 0) const SizedBox(width: 10),
+                  Expanded(child: tile),
+                ],
+              ],
+            );
+          },
         ),
         const SizedBox(height: 20),
       ],

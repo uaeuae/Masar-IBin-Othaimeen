@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../core/layout.dart';
 import '../../core/widgets/back_circle.dart';
 
 /// الفتاوى hub per design 1k — the topic taxonomy is real, the content is
@@ -8,7 +9,11 @@ import '../../core/widgets/back_circle.dart';
 class FatwaTopicsScreen extends StatelessWidget {
   const FatwaTopicsScreen({super.key});
 
-  static const _collections = ['نور على الدرب', 'اللقاء الشهري', 'لقاء الباب المفتوح'];
+  static const _collections = [
+    'نور على الدرب',
+    'اللقاء الشهري',
+    'لقاء الباب المفتوح',
+  ];
 
   static const _topics = [
     ('ط', 'الطهارة'),
@@ -29,7 +34,7 @@ class FatwaTopicsScreen extends StatelessWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: pageInsets(context, top: 12, bottom: 24),
           children: [
             Row(
               children: [
@@ -86,7 +91,11 @@ class FatwaTopicsScreen extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.schedule_rounded, size: 17, color: masar.goldTintFg),
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 17,
+                    color: masar.goldTintFg,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme.dart';
+import '../../core/layout.dart';
 import '../../core/widgets/back_circle.dart';
 import '../../core/widgets/masar_chip.dart';
 import '../../data/providers.dart';
@@ -89,7 +90,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: pageInsets(context, top: 12, bottom: 24),
           children: [
             Row(
               children: [

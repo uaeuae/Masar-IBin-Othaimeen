@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../../core/layout.dart';
 import '../../core/formatters.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/scholar_avatar.dart';
@@ -56,7 +57,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       body: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 0),
+          padding: pageInsets(context, top: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

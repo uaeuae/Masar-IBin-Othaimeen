@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../core/layout.dart';
 import '../../core/widgets/journey_card.dart';
 import '../../core/widgets/lesson_row.dart';
 import '../../core/widgets/level_badge.dart';
@@ -41,7 +42,7 @@ class GalleryScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: pageInsets(context, top: 20, bottom: 20),
         children: [
           const _Section('الخط — Amiri للعناوين، Plex للواجهة'),
           Text(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../../core/layout.dart';
 import '../../core/formatters.dart';
 import '../../core/widgets/back_circle.dart';
 import '../../core/widgets/empty_state.dart';
@@ -54,7 +55,7 @@ class BookTextScreen extends ConsumerWidget {
               slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                    padding: pageInsets(context, top: 12, bottom: 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -227,7 +228,11 @@ class _PassageRow extends StatelessWidget {
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.play_circle_outline, size: 13, color: masar.textFaint),
+                Icon(
+                  Icons.play_circle_outline,
+                  size: 13,
+                  color: masar.textFaint,
+                ),
                 const SizedBox(width: 5),
                 Text(
                   clockLabelLtr(Duration(seconds: passage.startSeconds)),

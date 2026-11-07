@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../../core/layout.dart';
 import '../../core/widgets/back_circle.dart';
 import '../../core/widgets/scholar_avatar.dart';
 import '../../core/widgets/segmented_control.dart';
@@ -32,7 +33,7 @@ class SettingsScreen extends ConsumerWidget {
         child: MasarRefresh(
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            padding: pageInsets(context, top: 12, bottom: 24),
             children: [
               Row(
                 children: [

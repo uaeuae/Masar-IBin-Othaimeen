@@ -91,6 +91,16 @@ void testApp(
   Future<void> Function(AppDatabase db)? seed,
 }) {
   testWidgets(description, (tester) async {
+    // Phone-sized by default. The harness's own 800x600 is wider than any
+    // phone and, now that the layout follows width classes, lands in the
+    // medium (tablet) class — three suggestions, a three-column grid, grouped
+    // tabs — which is not what a test written against the phone layout means
+    // to check. Tests about other sizes set `tester.view.physicalSize`
+    // themselves (see layout_test.dart).
+    tester.view.physicalSize = const Size(402, 874) * 3;
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
     SharedPreferences.setMockInitialValues(
       showCoachMarks
           ? {}
