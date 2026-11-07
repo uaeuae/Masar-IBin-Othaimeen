@@ -156,7 +156,8 @@ void main() {
         'initial_ar', 'accent', 'honorific_ar', 'status', 'youtube_url', // v10
         'short_name_ar', // v11
       ]),
-      reason: 'createTable is not version-aware — later blocks must not re-add these',
+      reason:
+          'createTable is not version-aware — later blocks must not re-add these',
     );
   });
 
@@ -185,23 +186,25 @@ void main() {
     expect(columns, contains('initial_ar'));
   });
 
-  test('an install that already had the v5 scholars table still gains v10 columns', () async {
-    // The other side of the same fix: for these installs the columns really are
-    // missing, so skipping the addColumn block would be just as broken.
-    final db = openTestDatabaseAt(9, [
-      ...v4Ddl,
-      '''
+  test(
+    'an install that already had the v5 scholars table still gains v10 columns',
+    () async {
+      // The other side of the same fix: for these installs the columns really are
+      // missing, so skipping the addColumn block would be just as broken.
+      final db = openTestDatabaseAt(9, [
+        ...v4Ddl,
+        '''
       CREATE TABLE scholars (
         slug TEXT NOT NULL PRIMARY KEY, name_ar TEXT NOT NULL,
         foundation_ar TEXT NOT NULL, website TEXT NULL,
         sort_order INTEGER NOT NULL DEFAULT 0);
       ''',
-      'ALTER TABLE series ADD COLUMN scholar_slug TEXT NOT NULL DEFAULT \'ibn-uthaymeen\'',
-      'ALTER TABLE series ADD COLUMN book_author_ar TEXT NULL',
-      'ALTER TABLE lessons ADD COLUMN text_kind TEXT NULL',
-      'ALTER TABLE lessons ADD COLUMN gain_db REAL NULL',
-      'ALTER TABLE lesson_progress ADD COLUMN dismissed INTEGER NOT NULL DEFAULT 0',
-      '''
+        'ALTER TABLE series ADD COLUMN scholar_slug TEXT NOT NULL DEFAULT \'ibn-uthaymeen\'',
+        'ALTER TABLE series ADD COLUMN book_author_ar TEXT NULL',
+        'ALTER TABLE lessons ADD COLUMN text_kind TEXT NULL',
+        'ALTER TABLE lessons ADD COLUMN gain_db REAL NULL',
+        'ALTER TABLE lesson_progress ADD COLUMN dismissed INTEGER NOT NULL DEFAULT 0',
+        '''
       CREATE TABLE downloads (
         video_id TEXT NOT NULL PRIMARY KEY, series_slug TEXT NOT NULL,
         state TEXT NOT NULL DEFAULT 'queued', file_name TEXT NOT NULL,
@@ -209,84 +212,100 @@ void main() {
         error TEXT NULL, requested_at INTEGER NOT NULL,
         completed_at INTEGER NULL);
       ''',
-      "INSERT INTO scholars (slug, name_ar, foundation_ar, sort_order) "
-          "VALUES ('ibn-uthaymeen', 'الشيخ محمد بن صالح العثيمين', 'مؤسسة', 1)",
-    ]);
-    addTearDown(db.close);
+        "INSERT INTO scholars (slug, name_ar, foundation_ar, sort_order) "
+            "VALUES ('ibn-uthaymeen', 'الشيخ محمد بن صالح العثيمين', 'مؤسسة', 1)",
+      ]);
+      addTearDown(db.close);
 
-    final scholars = await db.select(db.scholars).get();
-    expect(scholars.single.initialAr, '؟'); // the column default, until import
-    expect(scholars.single.shortNameAr, isNull); // nullable, until import
-    expect(scholars.single.nameAr, 'الشيخ محمد بن صالح العثيمين'); // row survived
-  });
+      final scholars = await db.select(db.scholars).get();
+      expect(
+        scholars.single.initialAr,
+        '؟',
+      ); // the column default, until import
+      expect(scholars.single.shortNameAr, isNull); // nullable, until import
+      expect(
+        scholars.single.nameAr,
+        'الشيخ محمد بن صالح العثيمين',
+      ); // row survived
+    },
+  );
 
-  test('an upgraded install ends at the schema a fresh install creates', () async {
-    // The guard that was missing. Every other test here checks a column
-    // someone already knew to look at; this one compares the *whole* schema,
-    // so a column added to a table definition without a matching migration
-    // fails here on the commit that adds it.
-    //
-    // That is precisely how v12 shipped: `journey_enrollments.dismissed` was
-    // declared and never migrated. Every test in the suite builds a fresh
-    // database, where `createAll` produces the column regardless — so the
-    // suite stayed green while upgraded installs lost «مساراتي» entirely.
-    final fresh = openTestDatabase();
-    addTearDown(fresh.close);
-    final upgraded = openTestDatabaseAt(4, v4Ddl);
-    addTearDown(upgraded.close);
-    await upgraded.customSelect('SELECT 1').get(); // forces the migration
+  test(
+    'an upgraded install ends at the schema a fresh install creates',
+    () async {
+      // The guard that was missing. Every other test here checks a column
+      // someone already knew to look at; this one compares the *whole* schema,
+      // so a column added to a table definition without a matching migration
+      // fails here on the commit that adds it.
+      //
+      // That is precisely how v12 shipped: `journey_enrollments.dismissed` was
+      // declared and never migrated. Every test in the suite builds a fresh
+      // database, where `createAll` produces the column regardless — so the
+      // suite stayed green while upgraded installs lost «مساراتي» entirely.
+      final fresh = openTestDatabase();
+      addTearDown(fresh.close);
+      final upgraded = openTestDatabaseAt(4, v4Ddl);
+      addTearDown(upgraded.close);
+      await upgraded.customSelect('SELECT 1').get(); // forces the migration
 
-    expect(
-      await schemaOf(upgraded),
-      await schemaOf(fresh),
-      reason: 'a column added to a table needs a migration, not just a field',
-    );
-  });
+      expect(
+        await schemaOf(upgraded),
+        await schemaOf(fresh),
+        reason: 'a column added to a table needs a migration, not just a field',
+      );
+    },
+  );
 
-  test('an install upgrading from v11 gains journey_enrollments.dismissed', () async {
-    // The shipped bug, from the version readers actually had.
-    final db = openTestDatabaseAt(11, [
-      ...v11Ddl,
-      "INSERT INTO journey_enrollments (journey_slug, enrolled_at, last_activity_at) "
-          "VALUES ('masar-alaqeedah', 0, 0)",
-    ]);
-    addTearDown(db.close);
+  test(
+    'an install upgrading from v11 gains journey_enrollments.dismissed',
+    () async {
+      // The shipped bug, from the version readers actually had.
+      final db = openTestDatabaseAt(11, [
+        ...v11Ddl,
+        "INSERT INTO journey_enrollments (journey_slug, enrolled_at, last_activity_at) "
+            "VALUES ('masar-alaqeedah', 0, 0)",
+      ]);
+      addTearDown(db.close);
 
-    // Not just that the column exists — that the query which went dark can run
-    // and still finds the enrolment. Nobody's progress was deleted; it was
-    // unreadable, and this is the line that proves it comes back.
-    final enrolled = await db
-        .customSelect(
-          'SELECT journey_slug FROM journey_enrollments WHERE dismissed = 0',
-        )
-        .get();
-    expect(enrolled.map((r) => r.read<String>('journey_slug')), [
-      'masar-alaqeedah',
-    ]);
-  });
+      // Not just that the column exists — that the query which went dark can run
+      // and still finds the enrolment. Nobody's progress was deleted; it was
+      // unreadable, and this is the line that proves it comes back.
+      final enrolled = await db
+          .customSelect(
+            'SELECT journey_slug FROM journey_enrollments WHERE dismissed = 0',
+          )
+          .get();
+      expect(enrolled.map((r) => r.read<String>('journey_slug')), [
+        'masar-alaqeedah',
+      ]);
+    },
+  );
 
-  test('an install *created* by the v12 build upgrades without a duplicate column', () async {
-    // The other half of an ambiguous version, and the reason the fix cannot be
-    // a plain `addColumn`. A reader who installed fresh on the broken build got
-    // `dismissed` from `createAll` and was stamped 12 all the same — so v12 on
-    // disk means "column present" for them and "column absent" for everyone who
-    // upgraded. Adding it unconditionally would trade one broken group for
-    // another, and this one would fail to open the database at all.
-    final db = openTestDatabaseAt(12, [
-      ...v11Ddl,
-      'ALTER TABLE journey_enrollments ADD COLUMN dismissed INTEGER NOT NULL DEFAULT 0',
-    ]);
-    addTearDown(db.close);
+  test(
+    'an install *created* by the v12 build upgrades without a duplicate column',
+    () async {
+      // The other half of an ambiguous version, and the reason the fix cannot be
+      // a plain `addColumn`. A reader who installed fresh on the broken build got
+      // `dismissed` from `createAll` and was stamped 12 all the same — so v12 on
+      // disk means "column present" for them and "column absent" for everyone who
+      // upgraded. Adding it unconditionally would trade one broken group for
+      // another, and this one would fail to open the database at all.
+      final db = openTestDatabaseAt(12, [
+        ...v11Ddl,
+        'ALTER TABLE journey_enrollments ADD COLUMN dismissed INTEGER NOT NULL DEFAULT 0',
+      ]);
+      addTearDown(db.close);
 
-    await expectLater(db.customSelect('SELECT 1').get(), completes);
-    final columns = await db
-        .customSelect('PRAGMA table_info(journey_enrollments)')
-        .get()
-        .then((rows) => rows.map((r) => r.read<String>('name')).toList());
-    expect(
-      columns.where((c) => c == 'dismissed'),
-      hasLength(1),
-      reason: 'added once, not twice',
-    );
-  });
+      await expectLater(db.customSelect('SELECT 1').get(), completes);
+      final columns = await db
+          .customSelect('PRAGMA table_info(journey_enrollments)')
+          .get()
+          .then((rows) => rows.map((r) => r.read<String>('name')).toList());
+      expect(
+        columns.where((c) => c == 'dismissed'),
+        hasLength(1),
+        reason: 'added once, not twice',
+      );
+    },
+  );
 }

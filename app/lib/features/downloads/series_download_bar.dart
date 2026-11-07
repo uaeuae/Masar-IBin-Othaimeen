@@ -130,16 +130,10 @@ class SeriesDownloadBar extends ConsumerWidget {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final added = await ref
-          .read(downloadManagerProvider)
-          .downloadAll([
-            for (final lesson in downloadable)
-              (
-                videoId: lesson.videoId,
-                seriesSlug: slug,
-                url: lesson.audioUrl!,
-              ),
-          ]);
+      final added = await ref.read(downloadManagerProvider).downloadAll([
+        for (final lesson in downloadable)
+          (videoId: lesson.videoId, seriesSlug: slug, url: lesson.audioUrl!),
+      ]);
       if (added > 0) {
         messenger.showSnackBar(
           SnackBar(

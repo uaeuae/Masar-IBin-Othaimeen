@@ -25,10 +25,7 @@ void main() {
     expect(find.text('شرح العقيدة الواسطية'), findsOneWidget);
   });
 
-  testApp('video player top bar offers the audio edition', (
-    tester,
-    app,
-  ) async {
+  testApp('video player top bar offers the audio edition', (tester, app) async {
     pushRoute(tester, '/player/fx-wast-01?series=sharh-alwasitiyah');
     await tester.pumpAndSettle();
 

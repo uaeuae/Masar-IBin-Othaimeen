@@ -180,7 +180,8 @@ class _LessonTextViewState extends State<LessonTextView> {
     int? nearest;
     for (final entry in _keys.entries) {
       if (entry.value.currentContext == null) continue;
-      if (nearest == null || (entry.key - index).abs() < (nearest - index).abs()) {
+      if (nearest == null ||
+          (entry.key - index).abs() < (nearest - index).abs()) {
         nearest = entry.key;
       }
     }

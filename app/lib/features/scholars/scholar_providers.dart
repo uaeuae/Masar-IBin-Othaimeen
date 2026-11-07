@@ -20,7 +20,8 @@ final scholarProvider = Provider.autoDispose.family<ScholarInfo?, String>(
 
 final scholarStatsProvider = StreamProvider.autoDispose
     .family<ScholarStats, String>(
-      (ref, slug) => ref.watch(catalogRepositoryProvider).watchScholarStats(slug),
+      (ref, slug) =>
+          ref.watch(catalogRepositoryProvider).watchScholarStats(slug),
     );
 
 final seriesByScholarProvider = StreamProvider.autoDispose

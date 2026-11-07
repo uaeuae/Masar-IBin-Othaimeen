@@ -123,10 +123,7 @@ GoRouter _createRouter() => GoRouter(
       path: '/downloads',
       builder: (context, state) => const DownloadsScreen(),
     ),
-    GoRoute(
-      path: '/search',
-      builder: (context, state) => const SearchScreen(),
-    ),
+    GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
     // Phase 2–3 screens from the design, shipped as previews (قريبًا).
     GoRoute(
       path: '/fatawa',

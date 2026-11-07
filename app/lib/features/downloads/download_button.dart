@@ -31,9 +31,7 @@ class DownloadButton extends ConsumerWidget {
 
     final scheme = Theme.of(context).colorScheme;
     final masar = masarColorsOf(context);
-    final status = ref
-        .watch(downloadsProvider)
-        .value?[videoId];
+    final status = ref.watch(downloadsProvider).value?[videoId];
 
     final icon = switch (status?.state) {
       DownloadState.done => Icon(
@@ -55,11 +53,7 @@ class DownloadButton extends ConsumerWidget {
           color: scheme.primary,
         ),
       ),
-      null => Icon(
-        Icons.download_outlined,
-        size: 17,
-        color: masar.textFaint,
-      ),
+      null => Icon(Icons.download_outlined, size: 17, color: masar.textFaint),
     };
 
     return SizedBox(
@@ -71,8 +65,7 @@ class DownloadButton extends ConsumerWidget {
         tooltip: switch (status?.state) {
           DownloadState.done => 'حذف التنزيل',
           DownloadState.failed => 'إعادة المحاولة',
-          DownloadState.queued ||
-          DownloadState.downloading => 'إيقاف التنزيل',
+          DownloadState.queued || DownloadState.downloading => 'إيقاف التنزيل',
           null => 'تنزيل للاستماع دون اتصال',
         },
         onPressed: () => _onPressed(context, ref, status, url),

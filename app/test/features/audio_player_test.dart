@@ -70,10 +70,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final progress = ProgressRepository(app.db);
-    expect(
-      (await progress.getProgress('fx-riyd-01'))?.watchedSeconds,
-      120,
-    );
+    expect((await progress.getProgress('fx-riyd-01'))?.watchedSeconds, 120);
     expect(find.text('حُفظ موضع التوقف تلقائيًا'), findsOneWidget);
   });
 
@@ -102,13 +99,25 @@ void main() {
     // Back on the left of play, forward on the right — in an RTL app, so this
     // only holds because the row is pinned LTR like the timeline it drives.
     expect(x(Icons.replay_10_rounded), lessThan(x(Icons.play_arrow_rounded)));
-    expect(x(Icons.forward_10_rounded), greaterThan(x(Icons.play_arrow_rounded)));
+    expect(
+      x(Icons.forward_10_rounded),
+      greaterThan(x(Icons.play_arrow_rounded)),
+    );
     // Previous lesson sits outside the back nudge, next outside the forward one.
-    expect(x(Icons.skip_previous_rounded), lessThan(x(Icons.replay_10_rounded)));
-    expect(x(Icons.skip_next_rounded), greaterThan(x(Icons.forward_10_rounded)));
+    expect(
+      x(Icons.skip_previous_rounded),
+      lessThan(x(Icons.replay_10_rounded)),
+    );
+    expect(
+      x(Icons.skip_next_rounded),
+      greaterThan(x(Icons.forward_10_rounded)),
+    );
   });
 
-  testApp('the 10-second buttons nudge playback both ways', (tester, app) async {
+  testApp('the 10-second buttons nudge playback both ways', (
+    tester,
+    app,
+  ) async {
     app.audioEngine.durationToReport = const Duration(seconds: 2580);
     await openFirstRiyadLesson(tester);
 

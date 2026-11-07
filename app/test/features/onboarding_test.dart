@@ -6,15 +6,16 @@ import '../support/pump_app.dart';
 
 /// First-run coach marks: shown once, pointing at the real controls.
 void main() {
-  testApp('a first-time reader is shown the coach marks', showCoachMarks: true, (
-    tester,
-    app,
-  ) async {
-    await tester.pumpAndSettle();
+  testApp(
+    'a first-time reader is shown the coach marks',
+    showCoachMarks: true,
+    (tester, app) async {
+      await tester.pumpAndSettle();
 
-    expect(find.text('اختر مستواك'), findsOneWidget);
-    expect(find.text('تخطٍ'), findsOneWidget);
-  });
+      expect(find.text('اختر مستواك'), findsOneWidget);
+      expect(find.text('تخطٍ'), findsOneWidget);
+    },
+  );
 
   testApp(
     'the marks cover the resume card when there is one, then stop',
@@ -43,16 +44,19 @@ void main() {
     },
   );
 
-  testApp('«تخطٍ» ends the sequence and it is not shown again',
-      showCoachMarks: true, (tester, app) async {
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('تخطٍ'));
-    await tester.pumpAndSettle();
+  testApp(
+    '«تخطٍ» ends the sequence and it is not shown again',
+    showCoachMarks: true,
+    (tester, app) async {
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تخطٍ'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('اختر مستواك'), findsNothing);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getStringList('seen_coach_marks'), contains('home'));
-  });
+      expect(find.text('اختر مستواك'), findsNothing);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('seen_coach_marks'), contains('home'));
+    },
+  );
 
   testApp('a returning reader sees no coach marks', (tester, app) async {
     await tester.pumpAndSettle();

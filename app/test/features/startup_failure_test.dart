@@ -13,62 +13,70 @@ import 'package:masar/data/providers.dart';
 /// because drift caches an open failure and replays it on every later query
 /// against the same connection.
 void main() {
-  testWidgets('a catalog that will not load explains itself and offers a retry', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          catalogReadyProvider.overrideWith(
-            (ref) => Future<void>.error(StateError('db is wedged')),
-          ),
-        ],
-        child: const MaterialApp(
-          home: Directionality(
-            textDirection: TextDirection.rtl,
-            child: _ShellErrorHarness(),
+  testWidgets(
+    'a catalog that will not load explains itself and offers a retry',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            catalogReadyProvider.overrideWith(
+              (ref) => Future<void>.error(StateError('db is wedged')),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: _ShellErrorHarness(),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('تعذر تجهيز المحتوى'), findsOneWidget);
-    expect(find.text('إعادة المحاولة'), findsOneWidget);
-  });
+      expect(find.text('تعذر تجهيز المحتوى'), findsOneWidget);
+      expect(find.text('إعادة المحاولة'), findsOneWidget);
+    },
+  );
 
   // Plain `test`, not `testWidgets`: this asserts provider lifecycle, and
   // Riverpod's invalidation schedules a real timer that FakeAsync reports as a
   // pending-timer failure.
-  test('retrying rebuilds the database rather than re-asking the broken one', () {
-    // The bug this pins: `ref.invalidate(catalogReadyProvider)` alone re-runs
-    // the query against the *same* `AppDatabase`. Since drift caches the
-    // migration failure on that connection and rethrows the identical
-    // exception without retrying, the button could never succeed. The fix is
-    // to dispose the database too, so a fresh connection is built.
-    var databaseBuilds = 0;
-    final container = ProviderContainer(
-      overrides: [
-        databaseProvider.overrideWith((ref) {
-          databaseBuilds++;
-          throw StateError('cannot open');
-        }),
-      ],
-    );
-    addTearDown(container.dispose);
+  test(
+    'retrying rebuilds the database rather than re-asking the broken one',
+    () {
+      // The bug this pins: `ref.invalidate(catalogReadyProvider)` alone re-runs
+      // the query against the *same* `AppDatabase`. Since drift caches the
+      // migration failure on that connection and rethrows the identical
+      // exception without retrying, the button could never succeed. The fix is
+      // to dispose the database too, so a fresh connection is built.
+      var databaseBuilds = 0;
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWith((ref) {
+            databaseBuilds++;
+            throw StateError('cannot open');
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    expect(() => container.read(databaseProvider), throwsA(anything));
-    expect(databaseBuilds, 1);
+      expect(() => container.read(databaseProvider), throwsA(anything));
+      expect(databaseBuilds, 1);
 
-    // Re-reading without invalidating reuses the cached failure — this is
-    // exactly why the old retry did nothing.
-    expect(() => container.read(databaseProvider), throwsA(anything));
-    expect(databaseBuilds, 1, reason: 'the failure is cached, not retried');
+      // Re-reading without invalidating reuses the cached failure — this is
+      // exactly why the old retry did nothing.
+      expect(() => container.read(databaseProvider), throwsA(anything));
+      expect(databaseBuilds, 1, reason: 'the failure is cached, not retried');
 
-    container.invalidate(databaseProvider);
-    expect(() => container.read(databaseProvider), throwsA(anything));
-    expect(databaseBuilds, 2, reason: 'invalidating is what forces a real retry');
-  });
+      container.invalidate(databaseProvider);
+      expect(() => container.read(databaseProvider), throwsA(anything));
+      expect(
+        databaseBuilds,
+        2,
+        reason: 'invalidating is what forces a real retry',
+      );
+    },
+  );
 }
 
 /// The shell's error branch needs a `StatefulNavigationShell` it never uses in

@@ -203,7 +203,9 @@ class PlaybackController extends Notifier<PlaybackState> {
             totalSeconds: catalogDuration ?? saved?.durationSeconds,
           );
 
-    final localPath = await ref.read(downloadRepositoryProvider).localPathFor(id);
+    final localPath = await ref
+        .read(downloadRepositoryProvider)
+        .localPathFor(id);
 
     // Only a resume can be echoed over — a lesson starting at zero has nothing
     // for a stale zero to overwrite.
@@ -213,8 +215,7 @@ class PlaybackController extends Notifier<PlaybackState> {
       lessonId: id,
       seriesSlug: seriesSlug,
       seriesTitle: seriesTitle,
-      lessonTitle:
-          'الدرس ${arabicDigits(lesson.position)} — ${lesson.titleAr}',
+      lessonTitle: 'الدرس ${arabicDigits(lesson.position)} — ${lesson.titleAr}',
       position: start,
       total: catalogDuration == null
           ? null

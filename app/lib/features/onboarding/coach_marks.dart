@@ -5,11 +5,7 @@ import '../../app/theme.dart';
 /// One step of a coach-mark sequence: a real widget to point at, and what to
 /// say about it.
 class CoachMark {
-  const CoachMark({
-    required this.key,
-    required this.title,
-    required this.body,
-  });
+  const CoachMark({required this.key, required this.title, required this.body});
 
   /// Attached to the actual control, so the mark can never point somewhere the
   /// feature no longer is — unlike a slideshow, which drifts silently.
@@ -22,10 +18,7 @@ class CoachMark {
 ///
 /// Hand-rolled rather than a package: it is a scrim with a hole in it and a
 /// caption, and the app has no other use for the dependency.
-Future<void> showCoachMarks(
-  BuildContext context,
-  List<CoachMark> marks,
-) async {
+Future<void> showCoachMarks(BuildContext context, List<CoachMark> marks) async {
   final visible = <CoachMark>[];
   for (final mark in marks) {
     // Skip anything not on screen: a mark pointing at nothing would darken the
@@ -170,7 +163,11 @@ class _Caption extends StatelessWidget {
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
         boxShadow: const [
-          BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8)),
+          BoxShadow(
+            color: Color(0x66000000),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
         ],
       ),
       child: Column(

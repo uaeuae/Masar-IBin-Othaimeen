@@ -11,51 +11,56 @@ import 'data/providers.dart';
 import 'features/player/audio_engine.dart';
 
 Future<void> main() async {
-  await runZonedGuarded(() async {
-    WidgetsFlutterBinding.ensureInitialized();
-    FlutterError.onError = (details) {
-      FlutterError.presentError(details);
-      _logCrash('FlutterError: ${details.exceptionAsString()}\n${details.stack}');
-    };
-    // Everything before runApp is guarded individually. The zone handler below
-    // only *logs* — it does not call runApp — so anything that throws up here
-    // used to leave the reader on a blank screen with no splash, no error, and
-    // a log they will never see. A frozen white app is the worst outcome
-    // available; degrading is always better.
+  await runZonedGuarded(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
+      FlutterError.onError = (details) {
+        FlutterError.presentError(details);
+        _logCrash(
+          'FlutterError: ${details.exceptionAsString()}\n${details.stack}',
+        );
+      };
+      // Everything before runApp is guarded individually. The zone handler below
+      // only *logs* — it does not call runApp — so anything that throws up here
+      // used to leave the reader on a blank screen with no splash, no error, and
+      // a log they will never see. A frozen white app is the worst outcome
+      // available; degrading is always better.
 
-    // Background audio is a convenience: without it playback still works, it
-    // just loses the lock-screen controls. Not worth the whole app.
-    try {
-      await initAudioBackground();
-    } catch (error, stack) {
-      debugPrint('background audio unavailable: $error');
-      await _logCrash('initAudioBackground: $error\n$stack');
-    }
+      // Background audio is a convenience: without it playback still works, it
+      // just loses the lock-screen controls. Not worth the whole app.
+      try {
+        await initAudioBackground();
+      } catch (error, stack) {
+        debugPrint('background audio unavailable: $error');
+        await _logCrash('initAudioBackground: $error\n$stack');
+      }
 
-    SharedPreferences? prefs;
-    try {
-      prefs = await SharedPreferences.getInstance();
-    } catch (error, stack) {
-      await _logCrash('SharedPreferences.getInstance: $error\n$stack');
-    }
+      SharedPreferences? prefs;
+      try {
+        prefs = await SharedPreferences.getInstance();
+      } catch (error, stack) {
+        await _logCrash('SharedPreferences.getInstance: $error\n$stack');
+      }
 
-    // Settings live in prefs, so there is no sensible degraded mode — but say
-    // so on screen rather than showing nothing at all.
-    if (prefs == null) {
-      runApp(const _StartupFailureApp());
-      return;
-    }
+      // Settings live in prefs, so there is no sensible degraded mode — but say
+      // so on screen rather than showing nothing at all.
+      if (prefs == null) {
+        runApp(const _StartupFailureApp());
+        return;
+      }
 
-    runApp(
-      ProviderScope(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-        child: const MasarApp(),
-      ),
-    );
-  }, (error, stack) {
-    debugPrint('Uncaught: $error\n$stack');
-    _logCrash('Uncaught: $error\n$stack');
-  });
+      runApp(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: const MasarApp(),
+        ),
+      );
+    },
+    (error, stack) {
+      debugPrint('Uncaught: $error\n$stack');
+      _logCrash('Uncaught: $error\n$stack');
+    },
+  );
 }
 
 /// Shown when the app cannot start at all. Deliberately depends on nothing —
@@ -98,9 +103,7 @@ class _StartupFailureApp extends StatelessWidget {
 Future<void> _logCrash(String message) async {
   try {
     final dir = await getApplicationDocumentsDirectory();
-    File(
-      '${dir.path}/crash.log',
-    ).writeAsStringSync(
+    File('${dir.path}/crash.log').writeAsStringSync(
       '--- ${DateTime.now().toIso8601String()} ---\n$message\n',
       mode: FileMode.append,
     );

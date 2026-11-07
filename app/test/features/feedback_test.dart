@@ -31,11 +31,14 @@ void main() {
         '[مسار] خطأ في المعلومات — الدرس ١ — باب كتاب التوحيد',
       );
       expect(
-        reportSubject(ReportKind.idea, const ReportContext(
-          appVersion: '0.1.0',
-          catalogVersion: 15,
-          platform: 'android 14',
-        )),
+        reportSubject(
+          ReportKind.idea,
+          const ReportContext(
+            appVersion: '0.1.0',
+            catalogVersion: 15,
+            platform: 'android 14',
+          ),
+        ),
         '[مسار] اقتراح',
       );
     });
@@ -107,9 +110,7 @@ void main() {
       app,
     ) async {
       final ctx = tester.element(find.byType(Navigator).first);
-      GoRouter.of(
-        ctx,
-      ).push('/player/fx-riyd-01?series=sharh-riyad-alsalihin');
+      GoRouter.of(ctx).push('/player/fx-riyd-01?series=sharh-riyad-alsalihin');
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.flag_outlined));
@@ -151,7 +152,10 @@ void main() {
       // reader's own mail app, and everything attached is listed first, so the
       // promise stays literally true.
       expect(find.text('سيُرفق مع رسالتك'), findsOneWidget);
-      expect(find.textContaining('لا يُرسل شيء حتى تضغط إرسال'), findsOneWidget);
+      expect(
+        find.textContaining('لا يُرسل شيء حتى تضغط إرسال'),
+        findsOneWidget,
+      );
     });
   });
 }

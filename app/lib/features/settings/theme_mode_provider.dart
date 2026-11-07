@@ -62,10 +62,9 @@ class AllowMobileDataNotifier extends Notifier<bool> {
   }
 }
 
-final allowMobileDataProvider =
-    NotifierProvider<AllowMobileDataNotifier, bool>(
-      AllowMobileDataNotifier.new,
-    );
+final allowMobileDataProvider = NotifierProvider<AllowMobileDataNotifier, bool>(
+  AllowMobileDataNotifier.new,
+);
 
 /// Which coach-mark sequences the reader has already seen. Stored as a set of
 /// keys rather than one boolean, so a sequence added later can run on its own
@@ -123,10 +122,9 @@ class NormalizeVolumeNotifier extends Notifier<bool> {
   }
 }
 
-final normalizeVolumeProvider =
-    NotifierProvider<NormalizeVolumeNotifier, bool>(
-      NormalizeVolumeNotifier.new,
-    );
+final normalizeVolumeProvider = NotifierProvider<NormalizeVolumeNotifier, bool>(
+  NormalizeVolumeNotifier.new,
+);
 
 /// Daily-continuation reminder preference. Persisted now; the actual local
 /// notification ships in Phase 2 (the UI labels it "قريبًا").

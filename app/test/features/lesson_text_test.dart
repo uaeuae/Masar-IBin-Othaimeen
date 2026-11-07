@@ -408,7 +408,10 @@ void main() {
       app,
     ) async {
       await openText(tester, 'fx-riyd-01');
-      expect(find.text('لا توجد مزامنة لهذا الدرس — النص للقراءة'), findsOneWidget);
+      expect(
+        find.text('لا توجد مزامنة لهذا الدرس — النص للقراءة'),
+        findsOneWidget,
+      );
       expect(find.text('المس جملة للانتقال'), findsNothing);
       // The text itself is still all there to read.
       expect(find.text('الجملة الأولى.'), findsOneWidget);
@@ -421,22 +424,23 @@ void main() {
       expect(backgroundOf(tester, 'الجملة الثالثة.'), Colors.transparent);
     });
 
-    testApp('ignores taps rather than seeking somewhere wrong', overrides: overrides(), (
-      tester,
-      app,
-    ) async {
-      await openText(tester, 'fx-riyd-01');
+    testApp(
+      'ignores taps rather than seeking somewhere wrong',
+      overrides: overrides(),
+      (tester, app) async {
+        await openText(tester, 'fx-riyd-01');
 
-      await tester.tap(find.text('الجملة الثالثة.'));
-      await tester.pumpAndSettle();
-      // A tap seeks to the sentence's own timestamp. Offering that is the same
-      // untruth as the highlight — pointing at a moment we cannot vouch for.
-      expect(app.audioEngine.seeks, isEmpty);
+        await tester.tap(find.text('الجملة الثالثة.'));
+        await tester.pumpAndSettle();
+        // A tap seeks to the sentence's own timestamp. Offering that is the same
+        // untruth as the highlight — pointing at a moment we cannot vouch for.
+        expect(app.audioEngine.seeks, isEmpty);
 
-      await tester.longPress(find.text('الجملة الثالثة.'));
-      await tester.pumpAndSettle();
-      expect(find.text('تمت المزامنة من هذا الموضع'), findsNothing);
-    });
+        await tester.longPress(find.text('الجملة الثالثة.'));
+        await tester.pumpAndSettle();
+        expect(find.text('تمت المزامنة من هذا الموضع'), findsNothing);
+      },
+    );
   });
 
   testApp('a lesson with no text says so instead of hiding the control', (

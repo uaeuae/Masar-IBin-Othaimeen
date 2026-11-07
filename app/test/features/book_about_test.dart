@@ -143,7 +143,10 @@ void main() {
       // Tapping a passage opens the lesson at the moment it is explained.
       // Every lesson in the fixture carries the same script, so the passage
       // appears once per lesson; the first is lesson one's.
-      await tapVisible(tester, find.textContaining('إنما الأعمال بالنيات').first);
+      await tapVisible(
+        tester,
+        find.textContaining('إنما الأعمال بالنيات').first,
+      );
       expect(app.audioEngine.loads, isNotEmpty);
       expect(app.audioEngine.loads.last.$3, const Duration(seconds: 489));
     },

@@ -66,10 +66,7 @@ void main() {
     expect(find.textContaining('لم تُضف بعد'), findsOneWidget);
     // His own foundation, not the app's — this is why the credit cannot be
     // a single line in app chrome.
-    expect(
-      find.textContaining('موقع الشيخ صالح الفوزان'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('موقع الشيخ صالح الفوزان'), findsOneWidget);
   });
 
   testApp('a scholar with lessons gets his series and his totals', (
@@ -164,7 +161,6 @@ void main() {
     expect(find.text('عن الكتاب'), findsOneWidget);
     expect(find.text('عرض نص الكتاب'), findsNothing);
   });
-
 
   testApp('home shows the scholars strip and the resume line names the شهرة', (
     tester,

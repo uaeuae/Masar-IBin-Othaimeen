@@ -22,11 +22,9 @@ void main() {
     app,
   ) async {
     // 9 of 10 minutes — past the 90% mark, so the tracker calls it complete.
-    await ProgressRepository(app.db).markCompleted(
-      'baz-tawhid-01',
-      durationSeconds: 600,
-      watchedSeconds: 520,
-    );
+    await ProgressRepository(
+      app.db,
+    ).markCompleted('baz-tawhid-01', durationSeconds: 600, watchedSeconds: 520);
     await tester.pumpAndSettle();
 
     final context = tester.element(find.byType(Navigator).first);
@@ -44,11 +42,9 @@ void main() {
     tester,
     app,
   ) async {
-    await ProgressRepository(app.db).markCompleted(
-      'baz-tawhid-01',
-      durationSeconds: 600,
-      watchedSeconds: 595,
-    );
+    await ProgressRepository(
+      app.db,
+    ).markCompleted('baz-tawhid-01', durationSeconds: 600, watchedSeconds: 595);
     await tester.pumpAndSettle();
 
     final context = tester.element(find.byType(Navigator).first);
@@ -60,12 +56,15 @@ void main() {
     expect(app.audioEngine.loads.last.$3, Duration.zero);
   });
 
-
   group('resumePositionFor', () {
     // The rule in isolation, across the length range this library actually has.
     test('an unfinished lesson always resumes', () {
       expect(
-        resumePositionFor(watchedSeconds: 400, completed: false, totalSeconds: 5400),
+        resumePositionFor(
+          watchedSeconds: 400,
+          completed: false,
+          totalSeconds: 5400,
+        ),
         const Duration(seconds: 400),
       );
     });
@@ -73,30 +72,52 @@ void main() {
     test('a barely-started lesson does not', () {
       // Under half a minute is a mis-tap, not a place to come back to.
       expect(
-        resumePositionFor(watchedSeconds: 12, completed: false, totalSeconds: 600),
+        resumePositionFor(
+          watchedSeconds: 12,
+          completed: false,
+          totalSeconds: 600,
+        ),
         Duration.zero,
       );
     });
 
-    test('90% of a long lecture still has nine minutes left, so it resumes', () {
-      expect(
-        resumePositionFor(watchedSeconds: 4860, completed: true, totalSeconds: 5400),
-        const Duration(seconds: 4860),
-      );
-    });
+    test(
+      '90% of a long lecture still has nine minutes left, so it resumes',
+      () {
+        expect(
+          resumePositionFor(
+            watchedSeconds: 4860,
+            completed: true,
+            totalSeconds: 5400,
+          ),
+          const Duration(seconds: 4860),
+        );
+      },
+    );
 
-    test('90% of a ten-minute lesson has one minute left, so it resumes too', () {
-      // The reported bug: this used to return zero, so the last minute was
-      // unreachable and the lesson restarted forever.
-      expect(
-        resumePositionFor(watchedSeconds: 520, completed: true, totalSeconds: 600),
-        const Duration(seconds: 520),
-      );
-    });
+    test(
+      '90% of a ten-minute lesson has one minute left, so it resumes too',
+      () {
+        // The reported bug: this used to return zero, so the last minute was
+        // unreachable and the lesson restarted forever.
+        expect(
+          resumePositionFor(
+            watchedSeconds: 520,
+            completed: true,
+            totalSeconds: 600,
+          ),
+          const Duration(seconds: 520),
+        );
+      },
+    );
 
     test('a lesson heard to the end starts over', () {
       expect(
-        resumePositionFor(watchedSeconds: 597, completed: true, totalSeconds: 600),
+        resumePositionFor(
+          watchedSeconds: 597,
+          completed: true,
+          totalSeconds: 600,
+        ),
         Duration.zero,
       );
     });
@@ -105,7 +126,11 @@ void main() {
       // No duration means no way to tell how much is left; starting over is the
       // safe reading, since the alternative strands the listener at the end.
       expect(
-        resumePositionFor(watchedSeconds: 500, completed: true, totalSeconds: null),
+        resumePositionFor(
+          watchedSeconds: 500,
+          completed: true,
+          totalSeconds: null,
+        ),
         Duration.zero,
       );
     });

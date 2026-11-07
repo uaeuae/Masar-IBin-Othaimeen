@@ -19,7 +19,10 @@ void main() {
 
     expect(data.journeys, isNotEmpty);
     expect(data.series, isNotEmpty);
-    final lessonTotal = data.series.fold<int>(0, (n, s) => n + s.lessons.length);
+    final lessonTotal = data.series.fold<int>(
+      0,
+      (n, s) => n + s.lessons.length,
+    );
     expect(lessonTotal, greaterThanOrEqualTo(data.series.length));
 
     final db = openTestDatabase();
@@ -69,9 +72,7 @@ void main() {
     expect(flagged, isNotEmpty);
 
     for (final lesson in flagged) {
-      final file = File(
-        'assets/texts/${lesson.youtubeVideoId}.json.gz',
-      );
+      final file = File('assets/texts/${lesson.youtubeVideoId}.json.gz');
       expect(file.existsSync(), isTrue, reason: lesson.youtubeVideoId);
 
       final text = LessonText.fromJson(
@@ -87,12 +88,20 @@ void main() {
       for (final sentence in text.sentences) {
         final t = sentence.t;
         if (t == null) continue;
-        expect(t, greaterThanOrEqualTo(previous), reason: lesson.youtubeVideoId);
+        expect(
+          t,
+          greaterThanOrEqualTo(previous),
+          reason: lesson.youtubeVideoId,
+        );
         previous = t;
       }
       final duration = lesson.durationSeconds;
       if (duration != null && previous >= 0) {
-        expect(previous, lessThanOrEqualTo(duration), reason: lesson.youtubeVideoId);
+        expect(
+          previous,
+          lessThanOrEqualTo(duration),
+          reason: lesson.youtubeVideoId,
+        );
       }
     }
   });

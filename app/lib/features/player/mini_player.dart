@@ -86,8 +86,9 @@ class MiniPlayer extends ConsumerWidget {
                     button: true,
                     label: playback.playing ? 'إيقاف مؤقت' : 'تشغيل',
                     child: IconButton(
-                      onPressed: () =>
-                          ref.read(playbackControllerProvider.notifier).toggle(),
+                      onPressed: () => ref
+                          .read(playbackControllerProvider.notifier)
+                          .toggle(),
                       icon: Icon(
                         playback.playing
                             ? Icons.pause_rounded

@@ -21,9 +21,13 @@ class ScholarAvatar extends StatelessWidget {
     this.onHero = false,
   });
 
-  ScholarAvatar.of(ScholarInfo scholar, {super.key, this.size = 22, this.onHero = false})
-    : initialAr = scholar.initialAr,
-      accent = scholar.accent;
+  ScholarAvatar.of(
+    ScholarInfo scholar, {
+    super.key,
+    this.size = 22,
+    this.onHero = false,
+  }) : initialAr = scholar.initialAr,
+       accent = scholar.accent;
 
   final String initialAr;
   final ScholarAccent accent;
@@ -52,9 +56,7 @@ class ScholarAvatar extends StatelessWidget {
                 end: Alignment.bottomLeft,
                 colors: colors,
               ),
-        border: onHero
-            ? Border.all(color: masar.onHero.withAlpha(0x59))
-            : null,
+        border: onHero ? Border.all(color: masar.onHero.withAlpha(0x59)) : null,
       ),
       alignment: Alignment.center,
       child: Text(
@@ -118,7 +120,9 @@ class ScholarLine extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelMedium?.copyWith(
-              color: onHero ? masar.onHeroDim : theme.colorScheme.onSurfaceVariant,
+              color: onHero
+                  ? masar.onHeroDim
+                  : theme.colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -132,7 +136,11 @@ class ScholarLine extends StatelessWidget {
 /// (design 4c). Overlapped rather than spaced so the group reads as one fact
 /// about the journey rather than a list.
 class StackedScholarAvatars extends StatelessWidget {
-  const StackedScholarAvatars({super.key, required this.scholars, this.size = 20});
+  const StackedScholarAvatars({
+    super.key,
+    required this.scholars,
+    this.size = 20,
+  });
 
   final List<ScholarInfo> scholars;
 

@@ -57,26 +57,28 @@ void main() {
         );
   }
 
-  testApp('an undownloaded lesson streams from the network', overrides: overrides(), (
-    tester,
-    app,
-  ) async {
-    await openLesson(tester, 'fx-riyd-01');
-    expect(app.audioEngine.lastLoadWasLocal, isFalse);
-    expect(app.audioEngine.loads.single.$2, startsWith('http'));
-  });
+  testApp(
+    'an undownloaded lesson streams from the network',
+    overrides: overrides(),
+    (tester, app) async {
+      await openLesson(tester, 'fx-riyd-01');
+      expect(app.audioEngine.lastLoadWasLocal, isFalse);
+      expect(app.audioEngine.loads.single.$2, startsWith('http'));
+    },
+  );
 
-  testApp('offline copies are preferred and shown as such', overrides: overrides(), (
-    tester,
-    app,
-  ) async {
-    await seedDownload(app.db, 'fx-riyd-01');
-    await openLesson(tester, 'fx-riyd-01');
+  testApp(
+    'offline copies are preferred and shown as such',
+    overrides: overrides(),
+    (tester, app) async {
+      await seedDownload(app.db, 'fx-riyd-01');
+      await openLesson(tester, 'fx-riyd-01');
 
-    expect(app.audioEngine.lastLoadWasLocal, isTrue);
-    expect(app.audioEngine.loads.single.$2, contains(tempDir.path));
-    expect(find.text('تشغيل من التنزيلات'), findsOneWidget);
-  });
+      expect(app.audioEngine.lastLoadWasLocal, isTrue);
+      expect(app.audioEngine.loads.single.$2, contains(tempDir.path));
+      expect(find.text('تشغيل من التنزيلات'), findsOneWidget);
+    },
+  );
 
   testApp(
     'each lesson is levelled by its measured gain',

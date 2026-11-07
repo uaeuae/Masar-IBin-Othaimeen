@@ -52,9 +52,7 @@ final downloadedLessonsProvider = FutureProvider<List<DownloadedSeries>>((
     ORDER BY s.title_ar, l.position
   ''').get();
 
-  final byId = {
-    for (final row in rows) row.read<String>('video_id'): row,
-  };
+  final byId = {for (final row in rows) row.read<String>('video_id'): row};
 
   final groups = <String, List<DownloadedLesson>>{};
   final titles = <String, String>{};

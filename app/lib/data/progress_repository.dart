@@ -75,14 +75,14 @@ class ProgressRepository {
   /// Takes a lesson off «متابعة الاستماع» without losing the saved position —
   /// reopening it still resumes where the listener stopped.
   Future<void> dismissFromContinue(String videoId) async {
-    await (db.update(db.lessonProgress)
-          ..where((p) => p.videoId.equals(videoId)))
-        .write(
-          LessonProgressCompanion(
-            dismissed: const Value(true),
-            updatedAt: Value(_now()),
-          ),
-        );
+    await (db.update(
+      db.lessonProgress,
+    )..where((p) => p.videoId.equals(videoId))).write(
+      LessonProgressCompanion(
+        dismissed: const Value(true),
+        updatedAt: Value(_now()),
+      ),
+    );
   }
 
   /// Explicit «التحق بالمسار». Undoes a previous removal — asking for it back
@@ -113,11 +113,12 @@ class ProgressRepository {
   /// it on the next lesson would make the remove button useless.
   Future<void> enrolInJourneysOf(String seriesSlug) async {
     final now = _now();
-    final slugs = await (db.selectOnly(db.journeyItems, distinct: true)
-          ..addColumns([db.journeyItems.journeySlug])
-          ..where(db.journeyItems.seriesSlug.equals(seriesSlug)))
-        .map((row) => row.read(db.journeyItems.journeySlug)!)
-        .get();
+    final slugs =
+        await (db.selectOnly(db.journeyItems, distinct: true)
+              ..addColumns([db.journeyItems.journeySlug])
+              ..where(db.journeyItems.seriesSlug.equals(seriesSlug)))
+            .map((row) => row.read(db.journeyItems.journeySlug)!)
+            .get();
 
     for (final slug in slugs) {
       await db

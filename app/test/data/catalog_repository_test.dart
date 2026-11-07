@@ -77,8 +77,9 @@ void main() {
     expect(video.series.companionSlug, 'sharh-riyad-alsalihin');
     expect(video.series.companionOf, isNull);
 
-    final audio =
-        (await catalog.watchSeriesDetail('sharh-riyad-alsalihin').first)!;
+    final audio = (await catalog
+        .watchSeriesDetail('sharh-riyad-alsalihin')
+        .first)!;
     expect(audio.series.companionOf, 'sharh-alwasitiyah');
 
     // The scholar layer: fixture series carry no explicit scholar, so the
@@ -113,10 +114,10 @@ void main() {
         journeys.firstWhere((j) => j.slug == slug);
     expect(journey('masar-alaqeedah').scholarSlugs, ['ibn-uthaymeen']);
     expect(journey('masar-alaqeedah-binbaz').scholarSlugs, ['ibn-baz']);
-    expect(
-      journey('masar-mushtarak').scholarSlugs..sort(),
-      ['ibn-baz', 'ibn-uthaymeen'],
-    );
+    expect(journey('masar-mushtarak').scholarSlugs..sort(), [
+      'ibn-baz',
+      'ibn-uthaymeen',
+    ]);
 
     // Companions are reached from their video series, not the library —
     // they must not appear in browse nor inflate the science counters.

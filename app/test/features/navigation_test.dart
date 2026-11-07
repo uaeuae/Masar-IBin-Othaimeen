@@ -32,7 +32,10 @@ void main() {
 
     await tester.tap(navItem('المكتبة'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('تصفّح السلاسل بحسب الشيخ أو العلم'), findsOneWidget);
+    expect(
+      find.textContaining('تصفّح السلاسل بحسب الشيخ أو العلم'),
+      findsOneWidget,
+    );
     await tester.scrollUntilVisible(
       find.textContaining('الفهرس كامل متاح دون اتصال'),
       300,
@@ -55,7 +58,10 @@ void main() {
 
     // No level filter any more: hiding three of four journeys behind a
     // segmented control cost more than it saved.
-    expect(inJourneys(find.byType(SegmentedControl<JourneyLevel>)), findsNothing);
+    expect(
+      inJourneys(find.byType(SegmentedControl<JourneyLevel>)),
+      findsNothing,
+    );
     expect(inJourneys(find.text('مسار العقيدة')), findsOneWidget);
     expect(inJourneys(find.text('مسار الفقه')), findsOneWidget);
 

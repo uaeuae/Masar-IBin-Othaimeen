@@ -96,7 +96,8 @@ class DownloadRepository {
     final row = await (db.select(
       db.downloads,
     )..where((d) => d.videoId.equals(videoId))).getSingleOrNull();
-    if (row == null || DownloadState.fromJson(row.state) != DownloadState.done) {
+    if (row == null ||
+        DownloadState.fromJson(row.state) != DownloadState.done) {
       return null;
     }
     final file = await fileFor(videoId);
@@ -109,19 +110,16 @@ class DownloadRepository {
   }
 
   Stream<Map<String, DownloadStatus>> watchAll() {
-    return db.select(db.downloads).watch().map(
-      (rows) => {
-        for (final row in rows) row.videoId: _statusOf(row),
-      },
-    );
+    return db
+        .select(db.downloads)
+        .watch()
+        .map((rows) => {for (final row in rows) row.videoId: _statusOf(row)});
   }
 
   Stream<DownloadStatus?> watch(String videoId) {
-    return (db.select(
-      db.downloads,
-    )..where((d) => d.videoId.equals(videoId))).watchSingleOrNull().map(
-      (row) => row == null ? null : _statusOf(row),
-    );
+    return (db.select(db.downloads)..where((d) => d.videoId.equals(videoId)))
+        .watchSingleOrNull()
+        .map((row) => row == null ? null : _statusOf(row));
   }
 
   Future<DownloadStatus?> status(String videoId) async {
@@ -167,14 +165,15 @@ class DownloadRepository {
   }
 
   Future<void> markDownloading(String videoId, {int? totalBytes}) async {
-    await (db.update(db.downloads)..where((d) => d.videoId.equals(videoId)))
-        .write(
-          DownloadsCompanion(
-            state: Value(DownloadState.downloading.name),
-            totalBytes: Value(totalBytes),
-            error: const Value(null),
-          ),
-        );
+    await (db.update(
+      db.downloads,
+    )..where((d) => d.videoId.equals(videoId))).write(
+      DownloadsCompanion(
+        state: Value(DownloadState.downloading.name),
+        totalBytes: Value(totalBytes),
+        error: const Value(null),
+      ),
+    );
   }
 
   Future<void> updateProgress(String videoId, int receivedBytes) async {
@@ -183,32 +182,36 @@ class DownloadRepository {
   }
 
   Future<void> markDone(String videoId, int totalBytes) async {
-    await (db.update(db.downloads)..where((d) => d.videoId.equals(videoId)))
-        .write(
-          DownloadsCompanion(
-            state: Value(DownloadState.done.name),
-            receivedBytes: Value(totalBytes),
-            totalBytes: Value(totalBytes),
-            completedAt: Value(DateTime.now()),
-            error: const Value(null),
-          ),
-        );
+    await (db.update(
+      db.downloads,
+    )..where((d) => d.videoId.equals(videoId))).write(
+      DownloadsCompanion(
+        state: Value(DownloadState.done.name),
+        receivedBytes: Value(totalBytes),
+        totalBytes: Value(totalBytes),
+        completedAt: Value(DateTime.now()),
+        error: const Value(null),
+      ),
+    );
   }
 
   Future<void> markFailed(String videoId, String error) async {
-    await (db.update(db.downloads)..where((d) => d.videoId.equals(videoId)))
-        .write(
-          DownloadsCompanion(
-            state: Value(DownloadState.failed.name),
-            error: Value(error),
-          ),
-        );
+    await (db.update(
+      db.downloads,
+    )..where((d) => d.videoId.equals(videoId))).write(
+      DownloadsCompanion(
+        state: Value(DownloadState.failed.name),
+        error: Value(error),
+      ),
+    );
   }
 
   /// Drops the row and the file — used for both "delete" and cleanup after a
   /// cancelled or broken download.
   Future<void> remove(String videoId) async {
-    await (db.delete(db.downloads)..where((d) => d.videoId.equals(videoId))).go();
+    await (db.delete(
+      db.downloads,
+    )..where((d) => d.videoId.equals(videoId))).go();
     final file = await fileFor(videoId);
     if (file.existsSync()) await file.delete();
     final partial = File('${file.path}.part');
