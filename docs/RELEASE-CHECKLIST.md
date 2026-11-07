@@ -60,9 +60,11 @@ promoting to the store is metadata + review, no new build machinery.
 - [ ] Listing (Arabic primary): name «مسار طالب العلم», subtitle, description,
       keywords, support URL (the GitHub repo works), copyright line naming the
       foundations as content owners
-- [ ] Screenshots: 6.7"/6.9" iPhone required; iPad screenshots too unless the
-      target is restricted to iPhone-only in Xcode (Info.plist currently
-      declares iPad orientations)
+- [ ] Screenshots: 6.7"/6.9" iPhone required, **and 13" iPad (2064×2752)**:
+      the target is iPhone + iPad again (TARGETED_DEVICE_FAMILY "1,2") since
+      the layout went width-class responsive after a tester got a phone-sized
+      window on her iPad. Take the iPad set in landscape too — that is where
+      the side rail and two-pane player show.
 - [ ] Age rating questionnaire (education/religion, no UGC → 4+)
 - [ ] App Store Connect → select the TestFlight build → Add for Review →
       Submit (first review typically 1–3 days)
