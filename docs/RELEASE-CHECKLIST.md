@@ -47,6 +47,14 @@
       `masar-asc-key` → register bundle id `app.masar.talib` → create the
       App Store Connect app → run the ios-testflight workflow)
 - [ ] Add yourself as internal tester; install via the TestFlight app
+- [ ] **iCloud progress sync (blocks the first build that carries it).**
+      `ios/Runner/Runner.entitlements` asks for the iCloud key-value store, so
+      signing needs a profile that includes iCloud: developer.apple.com →
+      Identifiers → `app.masar.talib` → tick **iCloud** (key-value storage
+      needs no container) → Profiles → regenerate `masar_profile` → download
+      it → Codemagic → Code signing identities → replace `masar_profile`. A
+      profile made before the tick fails the archive with "Provisioning
+      profile doesn't include the iCloud capability".
 
 ## iOS App Store (production release)
 Prereq: TestFlight pipeline already ships every push to main (codemagic.yaml);
@@ -54,7 +62,8 @@ promoting to the store is metadata + review, no new build machinery.
 - [ ] Privacy policy hosted (see Store listing above) and linked in
       App Store Connect → App Privacy
 - [ ] App Privacy questionnaire: **Data Not Collected** (matches the policy;
-      revisit if Sentry ships later)
+      revisit if Sentry ships later). iCloud progress sync does not change
+      this: it goes to the reader's own iCloud, never to us.
 - [ ] Version: bump `app/pubspec.yaml` to `1.0.0+N` (N > last TestFlight
       build number)
 - [ ] Listing (Arabic primary): name «مسار طالب العلم», subtitle, description,

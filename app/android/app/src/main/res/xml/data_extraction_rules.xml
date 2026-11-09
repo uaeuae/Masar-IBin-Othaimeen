@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+. Progress (the drift database under app_flutter/) and the
+     settings (shared_prefs/) are backed up as usual, so they come back on a
+     new phone. Downloaded lessons are left out of the CLOUD backup: Google
+     caps an app's Auto Backup at 25 MB and, once over it, backs up nothing at
+     all, which would silently take the progress down with the audio. A
+     phone-to-phone transfer has no cap, so the audio still comes along there. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="lesson_audio/" />
+    </cloud-backup>
+</data-extraction-rules>

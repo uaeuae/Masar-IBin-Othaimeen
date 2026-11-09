@@ -128,6 +128,30 @@ void main() {
     expect(await repository.status('l1'), isNull);
   });
 
+  test('launch drops rows a restore brought across without their audio, '
+      'and excludes the folder from backup', () async {
+    final manager = managerAllowing(true);
+    for (final id in ['kept', 'lost']) {
+      await manager.download(videoId: id, seriesSlug: 's1', url: url());
+      for (var i = 0; i < 200; i++) {
+        final status = await repository.status(id);
+        if (status != null && !status.isActive) break;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+    }
+    // A backup restore: the database arrives, the excluded audio does not.
+    (await repository.fileFor('lost')).deleteSync();
+
+    final excluded = <String>[];
+    final pruned = await repository.prepareOnLaunch(
+      excludeFromBackup: (dir) async => excluded.add(dir.path),
+    );
+
+    expect(pruned, 1);
+    expect(excluded, [tempDir.path]);
+    expect((await repository.allDone()).map((d) => d.videoId), ['kept']);
+  });
+
   test('a series download runs lessons one at a time', () async {
     final manager = managerAllowing(true);
     final added = await manager.downloadAll([

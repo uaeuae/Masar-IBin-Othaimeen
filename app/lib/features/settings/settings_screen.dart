@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../feedback/feedback_report.dart';
 import '../../data/view_models.dart';
 import '../library/library_providers.dart';
+import 'progress_transfer_section.dart';
 import 'theme_mode_provider.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -95,6 +96,9 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 18),
 
+              const ProgressTransferSection(),
+              const SizedBox(height: 18),
+
               // ── Links ────────────────────────────────────────────────
               _GroupCard(
                 children: [
@@ -147,7 +151,8 @@ class SettingsScreen extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Text(
                       'كل درس منسوب إلى شيخه ومصدره الرسمي. بلا حسابات، بلا إعلانات، '
-                      'بلا جمع بيانات — تقدمك محفوظ على جهازك فقط.',
+                      'بلا جمع بيانات — تقدمك يبقى عندك: على جهازك وفي نسختك '
+                      'الاحتياطية، ولا يصلنا منه شيء.',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: masar.attributionText,
                         fontWeight: FontWeight.w400,
@@ -182,7 +187,8 @@ class SettingsScreen extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: const Text('مسح بيانات التقدم؟'),
         content: const Text(
-          'سيُحذف سجل المشاهدة والالتحاق بالمسارات من هذا الجهاز نهائيًا.',
+          'سيُحذف سجل المشاهدة والالتحاق بالمسارات من هذا الجهاز نهائيًا، '
+          'ومن نسخته في iCloud إن وُجدت.',
         ),
         actions: [
           TextButton(
@@ -203,6 +209,8 @@ class SettingsScreen extends ConsumerWidget {
     final db = ref.read(databaseProvider);
     await db.delete(db.lessonProgress).go();
     await db.delete(db.journeyEnrollments).go();
+    // Otherwise the next iCloud pull would bring it all straight back.
+    await ref.read(icloudSyncProvider).forgetRemote();
     if (context.mounted) {
       ScaffoldMessenger.of(
         context,

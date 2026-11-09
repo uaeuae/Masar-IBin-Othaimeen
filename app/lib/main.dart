@@ -49,18 +49,37 @@ Future<void> main() async {
         return;
       }
 
+      final container = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      );
       runApp(
-        ProviderScope(
-          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        UncontrolledProviderScope(
+          container: container,
           child: const MasarApp(),
         ),
       );
+      unawaited(_afterLaunch(container));
     },
     (error, stack) {
       debugPrint('Uncaught: $error\n$stack');
       _logCrash('Uncaught: $error\n$stack');
     },
   );
+}
+
+/// Housekeeping that must not delay the first frame. Lives here rather than in
+/// [MasarApp] so widget tests, which pump [MasarApp], never run it.
+Future<void> _afterLaunch(ProviderContainer container) async {
+  try {
+    await container.read(downloadRepositoryProvider).prepareOnLaunch();
+  } catch (error, stack) {
+    await _logCrash('prepareOnLaunch: $error\n$stack');
+  }
+  try {
+    await container.read(icloudSyncProvider).start();
+  } catch (error, stack) {
+    await _logCrash('icloudSync.start: $error\n$stack');
+  }
 }
 
 /// Shown when the app cannot start at all. Deliberately depends on nothing —

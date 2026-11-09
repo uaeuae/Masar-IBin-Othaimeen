@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Same rule as data_extraction_rules.xml: keep the
+     downloaded audio out of Auto Backup so the 25 MB cap is never hit. -->
+<full-backup-content>
+    <exclude domain="file" path="lesson_audio/" />
+</full-backup-content>

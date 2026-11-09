@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'db/database.dart';
+import 'platform/backup_exclusion.dart';
 
 /// Where a lesson's offline copy stands.
 enum DownloadState {
@@ -66,7 +67,9 @@ class DownloadRepository {
 
   static Future<Directory> defaultDirectory() async {
     // Application Support, not Documents: this is re-downloadable content and
-    // Apple expects it kept out of the user's document store.
+    // does not belong in the user's Files app. Application Support IS still
+    // backed up on iOS, though, so [prepareOnLaunch] also marks the folder
+    // excluded from backup.
     final base = await getApplicationSupportDirectory();
     return Directory('${base.path}${Platform.pathSeparator}lesson_audio');
   }
@@ -77,6 +80,31 @@ class DownloadRepository {
     final dir = await _resolveDirectory();
     if (!dir.existsSync()) await dir.create(recursive: true);
     return _cached = dir;
+  }
+
+  /// Run once per launch, off the critical path.
+  ///
+  /// Keeps the audio folder out of the cloud backup, then drops finished rows
+  /// whose file is gone. That happens after a phone switch, when the backup
+  /// brought the database across but (by design) not the audio, and the lesson
+  /// would otherwise still show as downloaded.
+  Future<int> prepareOnLaunch({
+    Future<void> Function(Directory dir) excludeFromBackup =
+        BackupExclusion.exclude,
+  }) async {
+    final dir = await directory();
+    await excludeFromBackup(dir);
+    final rows = await (db.select(
+      db.downloads,
+    )..where((d) => d.state.equals(DownloadState.done.name))).get();
+    var pruned = 0;
+    for (final row in rows) {
+      if (!(await fileFor(row.videoId)).existsSync()) {
+        await remove(row.videoId);
+        pruned++;
+      }
+    }
+    return pruned;
   }
 
   static String fileNameFor(String videoId) {

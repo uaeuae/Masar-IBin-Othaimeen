@@ -14,6 +14,9 @@ import 'db/database.dart';
 import 'download_manager.dart';
 import 'download_repository.dart';
 import 'progress_repository.dart';
+import 'sync/carried_prefs.dart';
+import 'sync/icloud_sync.dart';
+import 'sync/progress_transfer.dart';
 
 /// Overridden in main() with the loaded instance (and in tests with a mock).
 final sharedPreferencesProvider = Provider<SharedPreferences>(
@@ -46,6 +49,34 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
 final progressRepositoryProvider = Provider<ProgressRepository>(
   (ref) => ProgressRepository(ref.watch(databaseProvider)),
 );
+
+/// Progress file export/import. Overridden in tests, which must not open a
+/// real share sheet or file picker.
+final progressTransferProvider = Provider<ProgressTransfer>(
+  (ref) => ProgressTransfer(
+    db: ref.watch(databaseProvider),
+    prefs: ref.watch(sharedPreferencesProvider),
+  ),
+);
+
+/// Progress sync over the iCloud key-value store. Inert off iOS and when no
+/// Apple ID is signed in. Started from main(), never from widget tests.
+final icloudSyncProvider = Provider<ICloudSync>((ref) {
+  final sync = ICloudSync(
+    db: ref.watch(databaseProvider),
+    prefs: ref.watch(sharedPreferencesProvider),
+    onPrefsAdopted: () => invalidateCarriedPrefs(ref.invalidate),
+  );
+  ref.onDispose(sync.dispose);
+  return sync;
+});
+
+/// Whether progress is syncing through iCloud on this device: null where the
+/// question doesn't apply (not an iPhone), false when iCloud is signed out.
+final icloudStatusProvider = FutureProvider<bool?>((ref) async {
+  if (!Platform.isIOS || !ICloudSync.enabled) return null;
+  return ref.watch(icloudSyncProvider).isAvailable();
+});
 
 /// Where offline audio lives. Overridden in tests with a temp directory so
 /// they never write into the real app-support folder.
