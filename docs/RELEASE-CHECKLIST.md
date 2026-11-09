@@ -47,14 +47,16 @@
       `masar-asc-key` → register bundle id `app.masar.talib` → create the
       App Store Connect app → run the ios-testflight workflow)
 - [ ] Add yourself as internal tester; install via the TestFlight app
-- [ ] **iCloud progress sync (blocks the first build that carries it).**
-      `ios/Runner/Runner.entitlements` asks for the iCloud key-value store, so
-      signing needs a profile that includes iCloud: developer.apple.com →
-      Identifiers → `app.masar.talib` → tick **iCloud** (key-value storage
-      needs no container) → Profiles → regenerate `masar_profile` → download
-      it → Codemagic → Code signing identities → replace `masar_profile`. A
-      profile made before the tick fails the archive with "Provisioning
-      profile doesn't include the iCloud capability".
+- [x] **iCloud progress sync.** `ios/Runner/Runner.entitlements` asks for the
+      iCloud key-value store, so signing needs a profile that includes iCloud.
+      Done 2026-11-10 through the ASC API: iCloud ticked on `app.masar.talib`
+      (`6U9R5Q5T33_ICLOUD`); Apple then invalidated the old profile
+      `masar_talib_app_store`, and its replacement is
+      `masar_talib_app_store_icloud` (`835BNU2N3R`), stored in Codemagic as
+      `masar_profile`. Any future capability change invalidates the profile
+      the same way: regenerate it and replace `masar_profile` in Codemagic →
+      Code signing identities, or the archive fails with "Provisioning
+      profile doesn't include the … capability".
 
 ## iOS App Store (production release)
 Prereq: TestFlight pipeline already ships every push to main (codemagic.yaml);

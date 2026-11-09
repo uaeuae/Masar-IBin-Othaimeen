@@ -29,12 +29,13 @@ class ICloudSync {
   }) : _channel = channel ?? const MethodChannel('app.masar.talib/icloud'),
        _enabledPlatform = enabledPlatform ?? (Platform.isIOS && enabled);
 
-  /// Off until the provisioning profile includes iCloud (see
-  /// docs/RELEASE-CHECKLIST.md). Without the entitlement the store still
-  /// accepts writes but never syncs them, and Settings would claim a sync that
-  /// isn't happening. Turn on together with `CODE_SIGN_ENTITLEMENTS =
-  /// Runner/Runner.entitlements` in the Runner target's build settings.
-  static const enabled = false;
+  /// The kill switch. Needs `CODE_SIGN_ENTITLEMENTS =
+  /// Runner/Runner.entitlements` in the Runner target, which needs a
+  /// provisioning profile that includes iCloud (docs/RELEASE-CHECKLIST.md).
+  /// Without the entitlement the store accepts writes but never syncs them,
+  /// and Settings would claim a sync that isn't happening — so turn this off
+  /// whenever the entitlement is removed.
+  static const enabled = true;
 
   static const key = 'progress_v1';
 
