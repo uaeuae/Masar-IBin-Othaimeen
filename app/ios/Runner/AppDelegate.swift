@@ -10,12 +10,12 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
-    if let registrar = registrar(forPlugin: "MasarStorage") {
+    if let registrar = self.registrar(forPlugin: "MasarStorage") {
       let storage = FlutterMethodChannel(
         name: "app.masar.talib/storage", binaryMessenger: registrar.messenger())
       storage.setMethodCallHandler(Self.handleStorage)
     }
-    if let registrar = registrar(forPlugin: "MasarICloud") {
+    if let registrar = self.registrar(forPlugin: "MasarICloud") {
       let channel = FlutterMethodChannel(
         name: "app.masar.talib/icloud", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler(Self.handleICloud)
