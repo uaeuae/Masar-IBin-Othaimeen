@@ -60,7 +60,12 @@ workflows:
           - '**/*.md'
     environment:
       flutter: 3.44.6
-      xcode: latest
+      # Pinned below 27 on purpose. An app built with the iOS 27 SDK that has
+      # not adopted the UIScene lifecycle does not launch, and AppDelegate.swift
+      # has not (docs.flutter.dev/release/breaking-changes/uiscenedelegate).
+      # Xcode 27 also refuses our iOS 13 deployment target. Migrate first,
+      # then raise this; never go back to `latest`.
+      xcode: 26.6
       cocoapods: default
       # Still needed: the TestFlight upload at the bottom authenticates with
       # these. Signing itself no longer touches the Apple API at all.
