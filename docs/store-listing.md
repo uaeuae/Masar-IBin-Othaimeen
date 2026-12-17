@@ -68,7 +68,7 @@ limits are Apple's; counts checked against them.
 ## URLs
 
 - Support URL: <https://github.com/uaeuae/Masar-IBin-Othaimeen>
-- Privacy Policy URL: <https://aalkendi90.github.io/masar-privacy/>
+- Privacy Policy URL: <https://uaeuae.github.io/Masar-IBin-Othaimeen/privacy/>
 - Marketing URL: (leave empty)
 
 ## Copyright field

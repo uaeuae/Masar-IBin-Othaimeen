@@ -25,13 +25,11 @@
       If Sentry is added later, declare crash diagnostics then.
 - [ ] Content rating questionnaire (education/religion, no UGC)
 - [x] Privacy policy URL — **live at
-      <https://aalkendi90.github.io/masar-privacy/>** (GitHub Pages on the
-      `aalkendi90/masar-privacy` repo, a copy of `docs/privacy/index.html`;
-      when the policy changes, update `docs/privacy-policy.md`,
-      `docs/privacy/index.html`, and that repo's `index.html` together).
-      Optional later: enable Pages on this repo (Settings → Pages → `main`,
-      folder `/docs`; needs repo **admin**) and switch the stores to
-      `https://uaeuae.github.io/Masar-IBin-Othaimeen/privacy/`
+      <https://uaeuae.github.io/Masar-IBin-Othaimeen/privacy/>** (GitHub Pages
+      on this repo, `main` `/docs`, so a push updates it). When the policy
+      changes, update `docs/privacy-policy.md` and `docs/privacy/index.html`
+      together. App Store 1.0.0 still links the old copy on
+      `aalkendi90/masar-privacy`; 1.1.0 links this one.
 
 ## Final verification on a clean device
 - [ ] `flutter build appbundle --release`, install via internal testing track
