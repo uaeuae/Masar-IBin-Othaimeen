@@ -53,8 +53,8 @@
       (`6U9R5Q5T33_ICLOUD`); Apple then invalidated the old profile
       `masar_talib_app_store`, and its replacement is
       `masar_talib_app_store_icloud` (`835BNU2N3R`), stored in Codemagic as
-      `masar_profile`. Any future capability change invalidates the profile
-      the same way: regenerate it and replace `masar_profile` in Codemagic →
+      `masar_profile_icloud`. Any future capability change invalidates the profile
+      the same way: regenerate it and replace `masar_profile_icloud` in Codemagic →
       Code signing identities, or the archive fails with "Provisioning
       profile doesn't include the … capability".
 

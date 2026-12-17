@@ -72,10 +72,10 @@ workflows:
       # nothing and left the archive with no identity to sign with.
       #   codemagic     -- Apple Distribution cert Codemagic generated, so it
       #                    holds the private key (Apple id GPHQM2X78V)
-      #   masar_profile -- app_store profile for app.masar.talib, bound to it
+      #   masar_profile_icloud -- app_store profile for app.masar.talib, bound to it
       ios_signing:
         provisioning_profiles:
-          - masar_profile
+          - masar_profile_icloud
         certificates:
           - codemagic
       vars:

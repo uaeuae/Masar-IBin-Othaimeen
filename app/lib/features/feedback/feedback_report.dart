@@ -11,7 +11,7 @@ const kFeedbackEmail = 'm@pixeldrive.ae';
 /// than one carrying none, since it sends you looking at the wrong build.
 const kAppVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '1.0.0',
+  defaultValue: '1.1.0',
 );
 
 /// What the reader is telling us.
